@@ -1,0 +1,29 @@
+{
+  "author": "mrx511",
+  "description": "Datum · 工程图纸主题（DStatus 版，Datum 意为「基准」）：巨型在线数、深墨点阵地球与指标横带的首页，四套配色（暖金·晒图蓝·翠绿·紫晶）× 明暗两态，地球本体恒为中性墨；另有拓扑总图·分区图·设备表·标题栏图签的图纸视图。",
+  "engines": {
+    "dstatus": ">=2.26.12.009"
+  },
+  "format": 1,
+  "homepage": "https://github.com/mrx511/dstatus-theme-datum",
+  "id": "datum",
+  "license": "MIT",
+  "name": "Datum · 工程图纸",
+  "theme": {
+    "entry": "dist/index.html",
+    "pages": [
+      "home",
+      "node",
+      "network-quality",
+      "service-status"
+    ],
+    "schema": 2,
+    "sdk": 1,
+    "settingsSchema": "settings.schema.json",
+    "targets": {
+      "web": ">=2.26.12.009"
+    }
+  },
+  "type": "theme",
+  "version": "1.0.4"
+}

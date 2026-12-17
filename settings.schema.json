@@ -1,0 +1,86 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "defaultView": {
+      "default": "nodes",
+      "description": "nodes 节点（首页概览 + 节点列表）/ drawing 图纸（拓扑·分区·设备表）。访客本机切换后记住访客选择",
+      "enum": [
+        "nodes",
+        "drawing"
+      ],
+      "title": "首页默认视图",
+      "type": "string"
+    },
+    "density": {
+      "default": "compact",
+      "description": "mini / compact / comfortable / large 四档节点卡片密度",
+      "enum": [
+        "mini",
+        "compact",
+        "comfortable",
+        "large"
+      ],
+      "title": "卡片密度",
+      "type": "string"
+    },
+    "effects": {
+      "default": "full",
+      "description": "full 全开（星尘、辉光、毛玻璃、入场动画）/ subtle 轻量（仅细描边与柔和辉光）/ off 关闭特效（纯图纸，性能优先）。始终尊重访客系统的减少动态效果设置",
+      "enum": [
+        "full",
+        "subtle",
+        "off"
+      ],
+      "title": "特效强度",
+      "type": "string"
+    },
+    "layoutWidth": {
+      "default": "adaptive",
+      "description": "adaptive 默认 1536px / focused 紧凑 1152px / full 超宽 2560px",
+      "enum": [
+        "adaptive",
+        "focused",
+        "full"
+      ],
+      "title": "页面画布宽度",
+      "type": "string"
+    },
+    "palette": {
+      "default": "datum",
+      "description": "datum 暖金 / blueprint 晒图蓝 / emerald 翠绿 / amethyst 紫晶。配色只动纸底冷暖、细线、编号、飞线、进度线、折线与选中态，地球本体恒为中性深墨；访客可在前台外观菜单本机改，没改过的访客跟随这里",
+      "enum": [
+        "datum",
+        "blueprint",
+        "emerald",
+        "amethyst"
+      ],
+      "title": "配色",
+      "type": "string"
+    },
+    "showGlobe": {
+      "default": true,
+      "description": "关闭后首页概览区不渲染地球与世界地图（地区快筛仍保留）",
+      "title": "首页显示地球/地图",
+      "type": "boolean"
+    },
+    "showIspRoutes": {
+      "default": true,
+      "description": "在三网模式下显示电信、联通、移动的回程线路档位标签",
+      "title": "首页显示三网回程标签",
+      "type": "boolean"
+    },
+    "showSparklines": {
+      "default": true,
+      "description": "控制首页 24 小时网络趋势条及节点详情历史曲线是否默认展开",
+      "title": "展示 24h 网络走势与历史图表",
+      "type": "boolean"
+    },
+    "starfield": {
+      "default": true,
+      "description": "深色模式下叠加细星尘点缀层（特效强度为 off 时自动关闭）",
+      "title": "深色星尘背景",
+      "type": "boolean"
+    }
+  },
+  "type": "object"
+}

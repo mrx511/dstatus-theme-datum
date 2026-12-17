@@ -1,0 +1,824 @@
+@import "tailwindcss";
+@source not "../node_modules";
+@source not "../dist";
+@custom-variant dark (&:where([data-color-mode="dark"], [data-color-mode="dark"] *));
+
+/* ============================================================
+   Datum · 工程图纸
+   一套设计体系贯穿全站：系统无衬线字体、清晰的字号阶梯、近白纸底
+   上的中性墨字与点阵地球；等宽体只留给延迟、IP/代码与表格数字列。
+   四套配色（暖金 / 晒图蓝 / 翠绿 / 紫晶）只动纸底冷暖、细线、编号、
+   飞线、进度线、折线与选中态，地球本体恒为同一颗深墨点阵球。
+   12px/60px 双层网格、双线图框、印章、图签退到背景保留图纸痕迹。
+
+   配色层级（选择器同权重，靠顺序取胜，勿随意调换）：
+   :root 暖金浅色 → html[data-bp-palette] 其余三套浅色 →
+   html[data-color-mode="dark"] 深色基底（盖回浅色纸底）→
+   深色 × 配色组合。
+   ============================================================ */
+
+:root {
+  /* 字体：全站系统无衬线；等宽栈的中文回落同样是无衬线，
+     免得延迟格里冒出一个宋体「无响应」。 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
+    "Noto Sans CJK SC", monospace;
+
+  /* 字号阶梯：眉题 11.5 / 标签 12.5（任意值类）/ 副行 xs 13.5 /
+     状态 sm 15 / 正文 base 17 / 小指标 lg 19 / 页标题 xl 21 /
+     指标数字 2xl 28。字重 medium 550、semibold 650，跟首页同一把尺。 */
+  --text-xs: 0.84375rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: 1.75rem;
+  --font-weight-medium: 550;
+  --font-weight-semibold: 650;
+
+  /* 暖金（默认）：近白暖纸 + 黄铜金只走细线与编号 */
+  --bp-hue: 72;
+  --bp-ink: #1c1a17;
+  --bp-paper: #fbfaf7;
+  --bp-sec: #f3f1ec;
+  --bp-muted-fg: #4f4a42;
+  --bp-grid-ink: 122 97 56;
+  --bp-glow: rgb(190 150 80 / 0.16);
+  --bp-accent: #8a6520;
+  --bp-accent-2: #b98a35;
+  --ds-accent: var(--bp-accent);
+  --obs-gold: #a87b2d;
+  --obs-gold-soft: rgb(168 123 45 / 0.62);
+  --obs-line: rgb(28 26 23 / 0.16);
+  --obs-ink: #1c1a17;
+
+  /* 中性色阶（浅色）：几乎无彩，只借配色色相留一丝冷暖 */
+  --color-zinc-50: oklch(0.98 0.004 var(--bp-hue));
+  --color-zinc-100: oklch(0.955 0.006 var(--bp-hue));
+  --color-zinc-200: oklch(0.9 0.008 var(--bp-hue));
+  --color-zinc-300: oklch(0.8 0.01 var(--bp-hue));
+  --color-zinc-400: oklch(0.52 0.012 var(--bp-hue));
+  --color-zinc-500: oklch(0.45 0.013 var(--bp-hue));
+  --color-zinc-600: oklch(0.39 0.014 var(--bp-hue));
+  --color-zinc-700: oklch(0.33 0.014 var(--bp-hue));
+  --color-zinc-800: oklch(0.27 0.013 var(--bp-hue));
+  --color-zinc-900: oklch(0.22 0.012 var(--bp-hue));
+  --color-zinc-950: oklch(0.17 0.01 var(--bp-hue));
+
+  /* 语义色（固定令牌，不随配色变） */
+  --color-emerald-400: #1e7f56;
+  --color-emerald-500: #157a55;
+  --color-emerald-600: #116847;
+  --color-emerald-700: #0d573c;
+  --color-amber-400: #8a5f02;
+  --color-amber-500: #a86e00;
+  --color-amber-600: #8f5d00;
+  --color-rose-400: #c93a3a;
+  --color-rose-500: #c62f2f;
+  --color-rose-600: #a82626;
+  --color-sky-500: #146ca8;
+  --color-violet-500: #63539e;
+
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+
+  --bp-card-bg: rgb(255 255 255 / 0.86);
+  --bp-card-border: rgb(var(--bp-grid-ink) / 0.22);
+  --bp-card-shadow:
+    0 1px 2px rgb(var(--bp-grid-ink) / 0.05),
+    0 4px 14px -4px rgb(var(--bp-grid-ink) / 0.1),
+    0 14px 34px -18px rgb(var(--bp-grid-ink) / 0.22),
+    inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --bp-card-shadow-hover:
+    0 2px 4px rgb(var(--bp-grid-ink) / 0.06),
+    0 10px 24px -8px rgb(var(--bp-grid-ink) / 0.16),
+    0 22px 44px -20px rgb(var(--bp-grid-ink) / 0.3),
+    inset 0 1px 0 rgb(255 255 255 / 0.95);
+
+  /* 地球/地图：本体中性深墨（球面白到浅灰、点阵 #45423d），四套配色共用；
+     只有飞线、选中点与 2D 选中陆地跟配色走。节点状态色在
+     WorldMapPanel 里保持语义固定。 */
+  --ds-globe-hi: #ffffff;
+  --ds-globe-mid: #f4f4f2;
+  --ds-globe-edge: #e3e2de;
+  --ds-globe-rim: rgb(28 26 23 / 0.55);
+  --ds-globe-grat: rgb(28 26 23 / 0.13);
+  --ds-globe-back: rgb(28 26 23 / 0.07);
+  --ds-globe-dot: #45423d;
+  --ds-globe-dot-active: var(--obs-gold);
+  --ds-globe-dot-focus: #1c1a17;
+  --ds-globe-label: #1c1a17;
+  --ds-globe-halo: rgb(251 250 247 / 0.94);
+  --ds-globe-chip-border: rgb(28 26 23 / 0.22);
+  --ds-arc-track: color-mix(in srgb, var(--obs-gold) 35%, transparent);
+  --ds-arc-beam: var(--obs-gold);
+  --ds-arc-tip: var(--bp-accent);
+  --ds-flat-land: #e8e7e3;
+  --ds-flat-border: rgb(28 26 23 / 0.35);
+  --ds-flat-active: var(--obs-gold);
+  color-scheme: light;
+}
+
+/* 其余三套浅色配色：纸底冷暖 + 强调色 + 网格墨 */
+html[data-bp-palette="blueprint"] {
+  --bp-hue: 255; --bp-paper: #f8f9fb; --bp-sec: #eef1f6;
+  --bp-accent: #1d4e96; --bp-accent-2: #2f6bc0;
+  --obs-gold: #2456a6; --obs-gold-soft: rgb(36 86 166 / 0.65);
+  --bp-grid-ink: 60 90 140; --bp-glow: rgb(47 107 192 / 0.15);
+}
+html[data-bp-palette="emerald"] {
+  --bp-hue: 165; --bp-paper: #f8faf9; --bp-sec: #edf3f0;
+  --bp-accent: #0f6b4f; --bp-accent-2: #178a67;
+  --obs-gold: #147a5a; --obs-gold-soft: rgb(20 122 90 / 0.65);
+  --bp-grid-ink: 45 105 85; --bp-glow: rgb(23 138 103 / 0.14);
+}
+html[data-bp-palette="amethyst"] {
+  --bp-hue: 300; --bp-paper: #faf9fb; --bp-sec: #f1eef5;
+  --bp-accent: #5b4390; --bp-accent-2: #7a5fb5;
+  --obs-gold: #6b4fa1; --obs-gold-soft: rgb(107 79 161 / 0.65);
+  --bp-grid-ink: 90 70 130; --bp-glow: rgb(122 95 181 / 0.15);
+}
+
+/* 深色基底（暖金）：中性近黑纸底，强调色亮一档 */
+html[data-color-mode="dark"] {
+  --bp-ink: #f0eee9;
+  --bp-paper: #141311;
+  --bp-sec: #1e1d1b;
+  --bp-muted-fg: rgb(240 238 233 / 0.8);
+  --bp-grid-ink: 212 182 122;
+  --bp-glow: rgb(212 175 106 / 0.3);
+  --bp-accent: #d4af6a;
+  --bp-accent-2: #e2c07a;
+  --obs-gold: #d4af6a;
+  --obs-gold-soft: rgb(212 175 106 / 0.65);
+  --obs-line: rgb(240 238 233 / 0.18);
+  --obs-ink: #f5f3ee;
+
+  --color-zinc-50: oklch(0.96 0.006 var(--bp-hue));
+  --color-zinc-100: oklch(0.92 0.008 var(--bp-hue));
+  --color-zinc-200: oklch(0.85 0.01 var(--bp-hue));
+  --color-zinc-300: oklch(0.8 0.011 var(--bp-hue));
+  --color-zinc-400: oklch(0.75 0.012 var(--bp-hue));
+  --color-zinc-500: oklch(0.68 0.012 var(--bp-hue));
+  --color-zinc-600: oklch(0.58 0.012 var(--bp-hue));
+  --color-zinc-700: oklch(0.47 0.013 var(--bp-hue));
+  --color-zinc-800: oklch(0.32 0.014 var(--bp-hue));
+  --color-zinc-900: oklch(0.24 0.014 var(--bp-hue));
+  --color-zinc-950: oklch(0.16 0.012 var(--bp-hue));
+
+  --color-emerald-400: #5fd6a5;
+  --color-emerald-500: #3ec98f;
+  --color-emerald-600: #5fd6a5;
+  --color-emerald-700: #8fe0c0;
+  --color-amber-400: #ffb000;
+  --color-amber-500: #ffb000;
+  --color-amber-600: #ffb000;
+  --color-rose-400: #ff8f86;
+  --color-rose-500: #ff8f86;
+  --color-rose-600: #ff8f86;
+
+  --bp-card-bg: rgb(30 29 27 / 0.66);
+  --bp-card-border: rgb(var(--bp-grid-ink) / 0.16);
+  --bp-card-shadow:
+    0 1px 0 rgb(var(--bp-grid-ink) / 0.07) inset,
+    0 10px 30px -14px rgb(0 0 0 / 0.65),
+    0 0 0 1px rgb(var(--bp-grid-ink) / 0.04);
+  --bp-card-shadow-hover:
+    0 1px 0 rgb(var(--bp-grid-ink) / 0.12) inset,
+    0 16px 38px -14px rgb(0 0 0 / 0.7),
+    0 0 24px -6px var(--bp-glow);
+
+  /* 深色球面：还是同一颗中性墨球，只是夜里反过来亮一档 */
+  --ds-globe-hi: #2a2926;
+  --ds-globe-mid: #1d1c1a;
+  --ds-globe-edge: #121110;
+  --ds-globe-rim: rgb(240 238 233 / 0.5);
+  --ds-globe-grat: rgb(240 238 233 / 0.14);
+  --ds-globe-back: rgb(240 238 233 / 0.07);
+  --ds-globe-dot: #c9c6bf;
+  --ds-globe-dot-focus: #f5f3ee;
+  --ds-globe-label: #f0eee9;
+  --ds-globe-halo: rgb(18 17 16 / 0.92);
+  --ds-globe-chip-border: rgb(240 238 233 / 0.26);
+  --ds-flat-land: #2a2926;
+  --ds-flat-border: rgb(240 238 233 / 0.3);
+  color-scheme: dark;
+}
+
+/* 深色 × 其余三套：纸底留一丝色相，强调/网格/辉光整组换 */
+html[data-color-mode="dark"][data-bp-palette="blueprint"] {
+  --bp-paper: #111317; --bp-sec: #1a1e26;
+  --bp-accent: #7aa7e8; --bp-accent-2: #9dbcf0;
+  --obs-gold: #7aa7e8; --obs-gold-soft: rgb(122 167 232 / 0.65);
+  --bp-grid-ink: 140 170 220; --bp-glow: rgb(122 167 232 / 0.28);
+}
+html[data-color-mode="dark"][data-bp-palette="emerald"] {
+  --bp-paper: #101412; --bp-sec: #182019;
+  --bp-accent: #5cc7a2; --bp-accent-2: #82d6ba;
+  --obs-gold: #5cc7a2; --obs-gold-soft: rgb(92 199 162 / 0.65);
+  --bp-grid-ink: 120 195 165; --bp-glow: rgb(92 199 162 / 0.26);
+}
+html[data-color-mode="dark"][data-bp-palette="amethyst"] {
+  --bp-paper: #131116; --bp-sec: #1d1a24;
+  --bp-accent: #b39ae0; --bp-accent-2: #c8b3ea;
+  --obs-gold: #b39ae0; --obs-gold-soft: rgb(179 154 224 / 0.65);
+  --bp-grid-ink: 175 155 215; --bp-glow: rgb(179 154 224 / 0.28);
+}
+
+@layer base {
+  html { scrollbar-gutter: stable; scrollbar-color: rgb(var(--bp-grid-ink) / 0.45) transparent; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    color: var(--color-zinc-950);
+    background-color: var(--bp-paper);
+    /* 近白纸底 + 12px 细格 + 60px 粗格，明暗两态同一套网格，
+       冷暖全由 --bp-paper 与 --bp-grid-ink 决定 */
+    background-image:
+      repeating-linear-gradient(0deg, rgb(var(--bp-grid-ink) / 0.018) 0 1px, transparent 1px 12px),
+      repeating-linear-gradient(90deg, rgb(var(--bp-grid-ink) / 0.018) 0 1px, transparent 1px 12px),
+      repeating-linear-gradient(0deg, rgb(var(--bp-grid-ink) / 0.04) 0 1px, transparent 1px 60px),
+      repeating-linear-gradient(90deg, rgb(var(--bp-grid-ink) / 0.04) 0 1px, transparent 1px 60px);
+    background-attachment: fixed;
+  }
+  [data-color-mode="dark"] body { color: var(--color-zinc-50); }
+  /* 星尘点缀层（深色 + 星尘开 + 特效非 off） */
+  [data-color-mode="dark"][data-bp-starfield="on"]:not([data-bp-effects="off"]) body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 0.85), transparent 100%),
+      radial-gradient(1.5px 1.5px at 78% 9%, oklch(0.9 0.05 var(--bp-hue) / 0.9), transparent 100%),
+      radial-gradient(1px 1px at 34% 42%, rgb(255 255 255 / 0.55), transparent 100%),
+      radial-gradient(1px 1px at 62% 28%, rgb(255 255 255 / 0.7), transparent 100%),
+      radial-gradient(1.5px 1.5px at 91% 36%, rgb(255 255 255 / 0.6), transparent 100%),
+      radial-gradient(1px 1px at 5% 64%, oklch(0.9 0.05 var(--bp-hue) / 0.6), transparent 100%),
+      radial-gradient(1px 1px at 47% 74%, rgb(255 255 255 / 0.5), transparent 100%),
+      radial-gradient(1.5px 1.5px at 84% 82%, rgb(255 255 255 / 0.65), transparent 100%),
+      radial-gradient(1px 1px at 24% 88%, rgb(255 255 255 / 0.55), transparent 100%),
+      radial-gradient(1px 1px at 56% 58%, oklch(0.9 0.05 var(--bp-hue) / 0.5), transparent 100%);
+    background-size: 720px 720px, 960px 960px, 640px 640px, 840px 840px, 1080px 1080px,
+      760px 760px, 680px 680px, 920px 920px, 600px 600px, 800px 800px;
+    opacity: 0.55;
+  }
+  /* 中文标题不加字距；英文小标签在各自组件里收到 .14em 以内 */
+  h1, h2, h3, h4 { letter-spacing: 0; }
+  /* 数字一律等宽对齐，实时刷新版面不抖 */
+  .font-mono, .bp-root, table { font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--bp-ink); color: var(--bp-paper); }
+  :focus-visible { outline: 2px solid rgb(var(--bp-grid-ink) / 0.55); outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-bp-effects="full"][data-color-mode="dark"][data-bp-starfield="on"] body::before {
+    animation: bp-twinkle 7s ease-in-out infinite alternate;
+  }
+  @keyframes bp-twinkle { from { opacity: 0.5; } to { opacity: 0.9; } }
+}
+
+/* 表面：纸上分层卡 / 深色毛玻璃 */
+.ds-surface {
+  background-color: var(--bp-card-bg);
+  border-color: var(--bp-card-border);
+  box-shadow: var(--bp-card-shadow);
+}
+html[data-bp-effects="full"] .ds-surface,
+html[data-bp-effects="subtle"] .ds-surface {
+  backdrop-filter: blur(10px) saturate(145%);
+  -webkit-backdrop-filter: blur(10px) saturate(145%);
+}
+html[data-bp-effects="off"] .ds-surface { box-shadow: none; }
+article.ds-surface { transition: transform 220ms cubic-bezier(0.22,1,0.36,1), box-shadow 220ms, border-color 220ms; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-bp-effects="off"]) article.ds-surface:hover {
+    box-shadow: var(--bp-card-shadow-hover), inset 0 0 0 1px rgb(var(--bp-grid-ink) / 0.35);
+    border-color: rgb(var(--bp-grid-ink) / 0.55);
+  }
+}
+.ds-hero-canvas { background-color: transparent; }
+.ds-popover, .ds-drawer {
+  background-color: var(--bp-card-bg);
+  border-color: var(--bp-card-border);
+  box-shadow: var(--bp-card-shadow-hover);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+}
+[data-color-mode="dark"] .ds-popover, [data-color-mode="dark"] .ds-drawer {
+  background-color: color-mix(in srgb, var(--bp-sec) 94%, transparent);
+}
+.ds-header-bar {
+  background-color: color-mix(in srgb, var(--bp-paper) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: inset 0 -1px 0 rgb(var(--bp-grid-ink) / 0.28), inset 0 -4px 0 -3px rgb(var(--bp-grid-ink) / 0.14);
+}
+[data-color-mode="dark"] .ds-header-bar {
+  background-color: color-mix(in srgb, var(--bp-paper) 72%, transparent);
+  box-shadow: inset 0 -1px 0 rgb(var(--bp-grid-ink) / 0.3), 0 8px 32px -18px var(--bp-glow);
+}
+
+/* 选中态（筛选芯片/分段按钮/地区）：全站共用，颜色跟配色走 */
+.ds-selected {
+  background-color: var(--bp-accent); border-color: var(--bp-accent); color: #fff;
+}
+[data-color-mode="dark"] .ds-selected { color: var(--bp-paper); }
+
+/* 进度条：渐变 + 状态辉光，正常态进度线跟配色走 */
+.ds-bar-track { position: relative; overflow: hidden; border-radius: 2px; }
+.ds-bar-fill {
+  position: absolute; inset: 0; transform-origin: left center;
+  /* 量尺端点竖刻度 */
+  border-right: 2px solid currentColor;
+  transition: transform 320ms cubic-bezier(0.22,1,0.36,1);
+  background-image: linear-gradient(90deg, color-mix(in srgb, currentColor 0%, transparent), rgb(255 255 255 / 0.28));
+}
+html[data-bp-effects="full"] .ds-bar-fill { box-shadow: 0 0 8px -1px var(--bp-glow); }
+
+/* 入场 stagger（节点卡片/图纸区块） */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-bp-effects="full"] .bp-enter { animation: bp-enter 520ms cubic-bezier(0.22,1,0.36,1) both; animation-delay: calc(var(--bp-i, 0) * 35ms); }
+  @keyframes bp-enter { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+}
+
+/* ---------- 图纸组件 ---------- */
+.bp-root {
+  --bp-faint: rgb(var(--bp-grid-ink) / 0.8);
+  --bp-ghost: rgb(var(--bp-grid-ink) / 0.38);
+  position: relative;
+  border: 1.5px solid var(--bp-ink);
+  outline: 2.5px solid var(--bp-ink);
+  outline-offset: 5px;
+  margin: 9px;
+  padding: 26px 28px 22px;
+  font-size: 13.5px; line-height: 1.55;
+  color: var(--bp-ink);
+  background-color: color-mix(in srgb, var(--bp-paper) 88%, transparent);
+  background-image:
+    repeating-linear-gradient(0deg, rgb(var(--bp-grid-ink) / 0.028) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(90deg, rgb(var(--bp-grid-ink) / 0.028) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(0deg, rgb(var(--bp-grid-ink) / 0.055) 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(90deg, rgb(var(--bp-grid-ink) / 0.055) 0 1px, transparent 1px 60px);
+  box-shadow: var(--bp-card-shadow);
+}
+[data-color-mode="dark"] .bp-root { background-color: color-mix(in srgb, var(--bp-paper) 72%, transparent); }
+html[data-bp-effects="full"] .bp-root { backdrop-filter: blur(8px) saturate(140%); }
+.bp-frame-mark { position: absolute; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: var(--bp-faint); }
+@media (max-width: 720px) {
+  .bp-root { padding: 18px 14px 16px; margin: 7px; }
+  .bp-frame-mark { display: none; }
+}
+.bp-display {
+  /* 图纸标题与英文编号也走系统无衬线，靠字重和大小立层次，不另请一家字体 */
+  font-family: var(--font-sans);
+  text-transform: uppercase;
+}
+.bp-sect { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 6px; }
+.bp-sect .bp-no { font-size: 11.5px; font-weight: 650; letter-spacing: 0.14em; color: var(--obs-gold); }
+.bp-sect h2 { font-size: 17px; font-weight: 650; letter-spacing: 0; margin: 0; }
+.bp-sect .bp-rule { flex: 1; border-bottom: 1px solid var(--bp-ghost); transform: translateY(-3px); }
+.bp-stamp {
+  display: inline-block; border: 1.5px solid var(--color-rose-500); color: var(--color-rose-500);
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; padding: 1px 7px;
+  transform: rotate(-3deg); text-transform: uppercase; white-space: nowrap; border-radius: 2px;
+}
+.bp-stamp.ok { border-color: var(--bp-faint); color: var(--bp-faint); }
+.bp-stamp.warn { border-color: var(--color-amber-500); color: var(--color-amber-500); }
+.bp-tblock { border: 1.5px solid var(--bp-ink); border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.bp-tblock td { border: 1px solid var(--bp-ghost); padding: 6px 10px; }
+.bp-tblock .k { font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--bp-faint); width: 22%; text-transform: uppercase; white-space: nowrap; }
+.bp-tblock .v { font-weight: 650; letter-spacing: 0; }
+.bp-rev { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.bp-rev caption { text-align: left; font-size: 13.5px; font-weight: 650; letter-spacing: 0; color: var(--bp-faint); padding-bottom: 4px; text-transform: uppercase; }
+.bp-rev th { font-size: 12.5px; font-weight: 650; letter-spacing: 0.02em; color: var(--bp-faint); text-align: left; padding: 4px 8px; border: 1px solid var(--bp-ghost); }
+.bp-rev td { padding: 4px 8px; border: 1px solid var(--bp-ghost); }
+.bp-table { border-collapse: collapse; width: 100%; min-width: 820px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.bp-table th {
+  font-size: 12.5px; font-weight: 650; letter-spacing: 0.02em; color: var(--bp-faint); text-align: left;
+  padding: 8px; border-top: 1.5px solid var(--bp-ink); border-bottom: 1px solid var(--bp-ink);
+  white-space: nowrap;
+}
+.bp-table td { padding: 7px 8px; border-bottom: 1px solid var(--bp-ghost); white-space: nowrap; }
+/* 数字列等宽 12.5px，节点名超长省略，免得状态章被挤出画外 */
+.bp-table .font-mono { font-size: 12.5px; }
+.bp-table td:first-child { max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+.bp-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--bp-ghost) 16%, transparent); }
+.bp-table tbody tr:hover td { background: rgb(var(--bp-grid-ink) / 0.07); }
+.bp-table tr.bp-offline td { color: var(--bp-faint); }
+.bp-table tr.bp-highlight td { background: rgb(var(--bp-grid-ink) / 0.16) !important; }
+.bp-num-warn { color: var(--color-amber-500); font-weight: 700; }
+.bp-num-alert { color: var(--color-rose-500); font-weight: 700; }
+.bp-zone { border: 1.5px solid var(--bp-ink); margin-top: 12px; background: color-mix(in srgb, var(--bp-paper) 55%, transparent); }
+.bp-device {
+  border: 1.2px solid var(--bp-ink); padding: 7px 10px; display: flex; align-items: center; gap: 8px;
+  font-weight: 650; font-size: 13.5px; cursor: pointer; background: var(--bp-paper); text-align: left; width: 100%;
+  transition: box-shadow 200ms, transform 200ms;
+}
+[data-color-mode="dark"] .bp-device { background: var(--bp-sec); }
+.bp-device:hover { box-shadow: 0 0 0 1px var(--bp-ink), 0 6px 18px -8px var(--bp-glow); }
+.bp-device.offline { border-style: dashed; color: var(--bp-faint); }
+.bp-device.warn { border-color: var(--color-amber-500); }
+.bp-topo-box {
+  border: 1.5px solid var(--bp-ink); background: var(--bp-paper); padding: 10px 12px; cursor: pointer;
+  text-align: left; width: 100%; transition: box-shadow 200ms, transform 200ms; position: relative;
+}
+[data-color-mode="dark"] .bp-topo-box { background: var(--bp-sec); }
+.bp-topo-box:hover { box-shadow: 0 0 0 1px var(--bp-ink), 0 10px 26px -10px var(--bp-glow); transform: translateY(-1px); }
+.bp-topo-box.has-warn { border-color: var(--color-amber-500); border-width: 2px; }
+.bp-topo-box.has-offline { border-style: dashed; }
+.bp-bus {
+  border: 2px solid var(--bp-ink); outline: 1px solid var(--bp-ghost); outline-offset: -6px;
+  padding: 10px 14px; font-weight: 650; font-size: 12.5px; letter-spacing: 0.02em; text-align: center;
+  background: color-mix(in srgb, var(--bp-sec) 70%, transparent);
+}
+
+/* 工具页签 / 快捷控制 */
+.bp-tab {
+  border: 1px solid var(--bp-card-border); padding: 5px 12px; font-size: 13.5px; font-weight: 600;
+  letter-spacing: 0.02em; cursor: pointer; background: color-mix(in srgb, var(--bp-paper) 60%, transparent);
+  color: var(--color-zinc-600); transition: all 180ms; border-radius: 3px;
+}
+.bp-tab:hover { color: var(--bp-ink); border-color: rgb(var(--bp-grid-ink) / 0.5); }
+.bp-tab[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--bp-ink) 10%, transparent);
+  color: var(--bp-ink); border-color: var(--obs-gold);
+  box-shadow: inset 0 0 0 1px var(--obs-gold), 0 6px 18px -10px var(--bp-glow);
+}
+[data-color-mode="dark"] .bp-tab[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--obs-gold) 16%, transparent); color: var(--bp-ink); border-color: rgb(var(--bp-grid-ink) / 0.85);
+  box-shadow: inset 0 0 0 1px rgb(var(--bp-grid-ink) / 0.5), 0 0 18px -6px var(--bp-glow);
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ds-live-breathe {
+    0% { transform: scale(0.9); opacity: 0.65; }
+    75% { transform: scale(2.25); opacity: 0; }
+    100% { transform: scale(2.25); opacity: 0; }
+  }
+  .ds-live-breathe { animation: ds-live-breathe 2.4s cubic-bezier(0.2,0.7,0.3,1) infinite; }
+}
+
+/* 零抖动数字格（模板保留） */
+.ds-val { display: inline-flex; align-items: baseline; gap: 0.2em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ds-cell { display: inline-grid; justify-items: end; }
+.ds-cell::after {
+  content: attr(data-ph); grid-area: 1 / 1; visibility: hidden; height: 0;
+  overflow: hidden; pointer-events: none; user-select: none;
+}
+.ds-cell > span { grid-area: 1 / 1; }
+.ds-unit { justify-items: start; }
+.ds-no-scrollbar { scrollbar-width: none; }
+.ds-no-scrollbar::-webkit-scrollbar { display: none; }
+@keyframes ds-delayed-fade { from { opacity: 0; } to { opacity: 1; } }
+.ds-delayed-loading { opacity: 0; animation: ds-delayed-fade 150ms ease 120ms forwards; }
+@media (prefers-reduced-motion: reduce) { .ds-delayed-loading { opacity: 1; animation: none; } }
+
+/* 视图过渡（模板保留） */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-ds-nav] { view-transition-name: none; }
+  html[data-ds-nav] [data-ds-main] { view-transition-name: ds-page-main; }
+  ::view-transition, ::view-transition-group(ds-page-main), ::view-transition-image-pair(ds-page-main) { pointer-events: none; }
+  ::view-transition-group(ds-page-main) { animation-duration: 160ms; animation-timing-function: cubic-bezier(0.22,1,0.36,1); }
+  ::view-transition-old(ds-page-main), ::view-transition-new(ds-page-main) {
+    mix-blend-mode: normal; height: auto; object-fit: none; object-position: top left;
+  }
+  ::view-transition-old(ds-page-main) { animation: ds-page-fade-out 120ms cubic-bezier(0.22,1,0.36,1) both; }
+  html[data-ds-nav="forward"]::view-transition-new(ds-page-main) { animation: ds-slide-in-forward 160ms cubic-bezier(0.22,1,0.36,1) both; }
+  html[data-ds-nav="back"]::view-transition-new(ds-page-main) { animation: ds-slide-in-back 160ms cubic-bezier(0.22,1,0.36,1) both; }
+}
+@keyframes ds-page-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes ds-slide-in-forward { from { opacity: 0; transform: translate3d(0,4px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+@keyframes ds-slide-in-back { from { opacity: 0; transform: translate3d(0,-4px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
+
+/* ============================================================
+   首页概览：不对称版式——左巨型在线数、右深墨点阵地球、底部
+   发丝线指标横带。配色只走细线/编号/飞线，测绘圆环与分区编号
+   保留图纸痕迹。hero 压矮、地球完整入画不碰导航，中段不留空洞。
+   断点：≥1720 地球放大一档；1280–1719 标准；820–1279 地球收窄；
+   <820 大数字在上、地球居中在下；横带 4 格 → 2×2 → 手机流量/
+   价值并排、吞吐与到期各占整行。全程 minmax(0,…) + 换行。
+   ============================================================ */
+.ds-obs { position: relative; }
+/* 星尘：只铺在概览区块里，密度低、两端渐隐，颜色跟配色走 */
+.ds-obs::before {
+  content: ""; position: absolute; inset: -6px -40px 0; z-index: 0; pointer-events: none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 14% 22%, var(--obs-gold-soft), transparent 100%),
+    radial-gradient(1px 1px at 38% 12%, var(--obs-gold-soft), transparent 100%),
+    radial-gradient(1.6px 1.6px at 66% 30%, var(--obs-gold-soft), transparent 100%),
+    radial-gradient(1px 1px at 84% 16%, var(--obs-gold-soft), transparent 100%),
+    radial-gradient(1.2px 1.2px at 26% 58%, var(--obs-gold-soft), transparent 100%),
+    radial-gradient(1px 1px at 52% 72%, var(--obs-gold-soft), transparent 100%),
+    radial-gradient(1.5px 1.5px at 92% 62%, var(--obs-gold-soft), transparent 100%),
+    radial-gradient(1px 1px at 6% 84%, var(--obs-gold-soft), transparent 100%);
+  background-size: 540px 420px, 680px 500px, 760px 560px, 620px 460px,
+    700px 520px, 580px 440px, 820px 600px, 660px 480px;
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(180deg, transparent, black 14%, black 82%, transparent);
+  mask-image: linear-gradient(180deg, transparent, black 14%, black 82%, transparent);
+}
+[data-color-mode="dark"] .ds-obs::before { opacity: 0.85; }
+html[data-bp-effects="off"] .ds-obs::before { display: none; }
+
+.ds-obs-main {
+  display: grid; align-items: center;
+  grid-template-columns: minmax(0, 1fr) 470px; gap: 32px; padding-top: 26px;
+}
+.ds-obs-main-nomap { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+/* 容器约 368px，画布上下各留 18px 给飞线与标签，球体完整入画 */
+.ds-obs-globe { height: 368px; }
+.ds-obs-globe > section { height: calc(100% - 36px); margin-top: 18px; }
+.ds-obs-globe-2d { height: 300px; }
+@media (min-width: 1720px) {
+  .ds-obs-main { grid-template-columns: minmax(0, 1fr) 510px; }
+  .ds-obs-main-nomap { grid-template-columns: minmax(0, 1fr); }
+  .ds-obs-globe { height: 396px; }
+  .ds-obs-globe-2d { height: 320px; }
+}
+@media (max-width: 1279.98px) {
+  .ds-obs-main { grid-template-columns: minmax(0, 1fr) minmax(330px, 42%); gap: 16px; }
+  .ds-obs-main-nomap { grid-template-columns: minmax(0, 1fr); }
+  .ds-obs-globe { height: 340px; }
+  .ds-obs-globe-2d { height: 260px; }
+}
+@media (max-width: 819.98px) {
+  .ds-obs-main { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-top: 18px; }
+  .ds-obs-globe { height: 320px; width: min(100%, 440px); margin: 2px auto 0; }
+  .ds-obs-globe-2d { height: auto; aspect-ratio: 2.2 / 1; width: 100%; min-height: 140px; }
+}
+@media (max-width: 479.98px) {
+  .ds-obs-eyebrow-brand { display: none; }
+}
+
+.ds-obs-eyebrow {
+  display: flex; align-items: center; gap: 14px;
+  font-size: 11.5px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--obs-gold); white-space: nowrap; overflow: hidden;
+}
+.ds-obs-eyebrow .ds-obs-rule { flex: 1; min-width: 16px; border-bottom: 1px solid var(--obs-line); }
+.ds-obs-bigrow { display: flex; align-items: baseline; gap: 14px; margin-top: 18px; max-width: 100%; }
+.ds-obs-big, .ds-obs-big-total {
+  font-family: var(--font-sans);
+  font-weight: 600; letter-spacing: -0.04em; line-height: 1; color: var(--obs-ink);
+  font-variant-numeric: tabular-nums;
+}
+.ds-obs-big { font-size: clamp(84px, 8vw, 124px); }
+.ds-obs-big-dense { font-size: clamp(70px, 6.5vw, 102px); }
+.ds-obs-big-total { font-size: clamp(36px, 3.4vw, 52px); font-weight: 500; opacity: 0.42; }
+.ds-obs-big-label { line-height: 1.55; padding-bottom: 8px; text-align: left; }
+@media (max-width: 479.98px) {
+  .ds-obs-bigrow { gap: 12px; margin-top: 18px; }
+  .ds-obs-big-label { display: none; }
+}
+/* 状态行整行同重：16px / 650、近墨（深色自然近白），数字与中文一把尺，
+   「全部在线」/离线按钮 700 仍领头；跟 120px 巨型数比仍是副行，不抢戏。 */
+.ds-obs-status {
+  margin-top: 12px; font-size: 16px; font-weight: 650; line-height: 1.6;
+  color: color-mix(in srgb, var(--obs-ink) 90%, var(--bp-paper));
+  font-variant-numeric: tabular-nums;
+}
+.ds-obs-status strong { font-weight: 700; }
+/* 分隔点（sdk.tsx <Sep/>）：CSS 圆点而非「·」字形——两侧 margin 同值所以
+   永远对称，不怕 JSX 裁空白，也不吃各字体不同的字形留白。0.2em 随字号缩放；
+   vertical-align 让点心落在基线上方 0.38em，正是中文与数字的视觉中线
+   （中文满格约 -0.12~0.88em、数字 0~0.72em，中线都在 0.36~0.38em）。
+   flex 里 align-items:center 会接管垂直，vertical-align 自然失效，两边都对。 */
+.ds-sep {
+  display: inline-block; flex: none;
+  width: 0.2em; height: 0.2em; border-radius: 999px;
+  background: currentColor; opacity: 0.5;
+  margin: 0 0.5em; vertical-align: 0.28em;
+}
+.ds-sep-bare { margin: 0; }
+/* 状态行是 16px 展示字号，点两侧留得比正文宽一点（原全角空格 16px 太散，11px 正好） */
+.ds-obs-status .ds-sep { margin: 0 0.7em; }
+/* 左列做容器：REGIONS 标签何时让位看左列实宽，不看视口——
+   紧凑画布（focused）在大屏上左列照样窄，媒体查询看不见这件事。 */
+.ds-obs-left { container-type: inline-size; container-name: obs-left; }
+.ds-obs-regions { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+/* 左列窄到一行快挤不下时标签先上移，把整列宽度让给芯片：
+   7 个芯片能一排的宽度多留约 80px，实在排不下再由均衡断行分 4+3。 */
+@container obs-left (max-width: 780px) {
+  .ds-obs-regions { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 18px; }
+}
+@media (max-width: 639.98px) {
+  .ds-obs-regions { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 18px; }
+}
+/* 均衡断行占位：占满一行逼出换行，它自己的 8px 就是芯片行距
+   （芯片条因此只设列距，不设行距，免得占位再多带出一道） */
+.ds-region-break { flex-basis: 100%; height: 8px; }
+
+/* 指标横带：每格自带上/左发丝线，整带左移 1px 把行首竖线裁掉，
+   换行成 2×2 或单列时线条仍然对齐，不用按断点逐格改边框。 */
+.ds-obs-band { display: flex; flex-wrap: wrap; margin: 10px 0 0 -1px; }
+.ds-obs-cell {
+  position: relative; min-width: 0; padding: 15px 20px 12px;
+  container-type: inline-size;
+  border-top: 1px solid var(--obs-line); border-left: 1px solid var(--obs-line);
+}
+.ds-obs-cell-traffic { flex: 1.18 1 0; }
+.ds-obs-cell-asset { flex: 1 1 0; }
+.ds-obs-cell-speed { flex: 1.55 1 0; }
+.ds-obs-cell-expiry { flex: 1.15 1 0; }
+@media (max-width: 1023.98px) {
+  .ds-obs-cell { flex: 1 1 50%; padding: 14px 18px 10px; }
+}
+@media (max-width: 639.98px) {
+  .ds-obs-cell { padding: 13px 14px 9px; }
+  .ds-obs-cell-speed, .ds-obs-cell-expiry { flex-basis: 100%; }
+}
+.ds-obs-cell::after {
+  content: attr(data-no); position: absolute; top: 15px; right: 14px;
+  font-size: 10px; font-weight: 600; letter-spacing: 0.1em; color: var(--obs-gold-soft); pointer-events: none;
+}
+.ds-obs-cell > .ds-obs-k, .ds-obs-cell > button.ds-obs-k { padding-right: 34px; }
+.ds-obs-k, .ds-label {
+  font-size: 12.5px; font-weight: 650; letter-spacing: 0.06em;
+  color: var(--obs-gold);
+}
+/* 纯英文小标签（Regions / Nodes Online）才用大写加字距，且收到 .14em */
+.ds-obs-regions .ds-obs-k, .ds-obs-big-label {
+  text-transform: uppercase; font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em;
+}
+/* --ds-fit 是整行数值在 1em 下的估算宽度（HomeDashboard 按真实字符串算，
+   含小号单位与「/ 总量」）：格子够宽时就是 28px，¥123,456.78 或三位数 TB
+   塞不下时整行等比收敛，永远不省略号、不叠到邻格。桌面格宽足够，不受影响。 */
+.ds-obs-v {
+  margin-top: 5px; font-size: min(28px, calc(100cqi / var(--ds-fit, 1))); font-weight: 650; line-height: 1.15;
+  letter-spacing: -0.02em; color: var(--obs-ink); font-variant-numeric: tabular-nums;
+  font-family: var(--font-sans);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ds-obs-v small, .ds-obs-unit {
+  font-size: min(13.5px, 0.5em); font-weight: 550; color: var(--bp-muted-fg); margin-left: 0.16em; letter-spacing: 0;
+}
+.ds-obs-v-compact { font-size: min(23px, calc(100cqi / var(--ds-fit, 1))); }
+.ds-obs-s {
+  margin-top: 5px; font-size: 13.5px; font-weight: 550; color: var(--bp-muted-fg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+}
+.ds-obs-s .ds-seg { white-space: nowrap; }
+@media (max-width: 639.98px) {
+  /* 手机副行不省略号：按语义段整段换行，段间靠列距分隔——
+     分隔点这时收起，免得换行后点孤零零挂在行首或行尾 */
+  .ds-obs-s { white-space: normal; overflow: visible; text-overflow: clip;
+    display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 1px; line-height: 1.55; }
+  .ds-obs-s .ds-sep { display: none; }
+}
+.ds-obs-switch {
+  border: 1px solid var(--obs-line); border-radius: 2px;
+  font-size: 11px; letter-spacing: 0.02em; padding: 1px 5px; color: var(--obs-gold-soft);
+}
+button:hover .ds-obs-switch { border-color: var(--obs-gold); color: var(--obs-gold); }
+.ds-obs-progress { height: 3px; margin-top: 12px; background: var(--obs-line); overflow: hidden; }
+.ds-obs-progress i {
+  display: block; height: 100%; transform-origin: left center; background: var(--obs-gold);
+  transition: transform 320ms cubic-bezier(0.22,1,0.36,1);
+}
+.ds-obs-progress i[data-tone="warn"] { background: var(--color-amber-500); }
+.ds-obs-progress i[data-tone="critical"] { background: var(--color-rose-500); }
+.ds-obs-dots { border-bottom: 1px dotted var(--obs-line); }
+.ds-obs-cell-expiry ul a { font-size: 13.5px; font-weight: 550; }
+.ds-obs-speed { font-size: 16px; font-weight: 600; }
+.ds-obs-speed strong { font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
+.ds-obs-speed svg path[stroke="var(--obs-gold)"] { stroke-width: 2.4; }
+
+/* 地球背后的测绘圆环：Datum 的图纸痕迹，随容器缩放，不抢戏 */
+.ds-obs-orbits { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.ds-obs-orbits i { position: absolute; border-radius: 9999px; border: 1px solid var(--obs-line); }
+.ds-obs-orbits i:nth-child(1) { width: min(368px, 86%); aspect-ratio: 1; border-style: dashed; opacity: 0.55; }
+.ds-obs-orbits i:nth-child(2) { width: min(420px, 96%); aspect-ratio: 1; opacity: 0.35; }
+.ds-obs-orbits i:nth-child(3) { width: min(420px, 96%); height: 1px; border: 0; border-top: 1px solid var(--obs-line); opacity: 0.4; border-radius: 0; }
+.ds-obs-orbits i:nth-child(4) { width: 1px; height: min(420px, 104%); border: 0; border-left: 1px solid var(--obs-line); opacity: 0.4; border-radius: 0; }
+
+/* 内页分区标题：跟首页标签同一把尺（13.5 / 650 / 中文不加字距），
+   左侧一截配色细线，换色时内页也跟着动 */
+.ds-sect {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13.5px; font-weight: 650; letter-spacing: 0; color: var(--bp-ink);
+}
+.ds-sect::before {
+  content: ""; width: 14px; border-top: 2px solid var(--obs-gold); flex-shrink: 0;
+}
+
+/* ============================================================
+   手机端（<640）：不是桌面挤窄，是另一套排法。
+   首屏顺序改为 眉题 → 在线数 → 状态行 → 地球 → 地区芯片，
+   地球收到一屏里看得见指标开头的尺寸，芯片贴在地球下当图例；
+   指标带能两列的两列（数值按格宽收敛），吞吐与到期整行；
+   表格改带标签的紧凑行，页面本身永不横向滚动。
+   字号不为塞内容而降档——靠重排和收敛，不靠小字淡字。
+   ============================================================ */
+@media (max-width: 639.98px) {
+  /* ---- 首屏节奏 ---- */
+  .ds-obs-main { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding-top: 12px; }
+  .ds-obs-left { display: contents; }
+  .ds-obs-eyebrow { order: 0; width: 100%; gap: 10px; }
+  .ds-obs-bigrow { order: 1; margin-top: 10px; gap: 10px; align-self: flex-start; }
+  .ds-obs-big { font-size: 74px; }
+  .ds-obs-big-dense { font-size: 62px; }
+  .ds-obs-big-total { font-size: 34px; }
+  /* 状态行没有日期时间，390 宽一行读完；带「仅看在线/清除筛选」时
+     按语义段换行，点跟着后一段走，不硬断在词中间 */
+  .ds-obs-status { order: 2; margin-top: 8px; line-height: 1.5; }
+  .ds-obs-status > span { white-space: nowrap; }
+  .ds-obs-globe { order: 3; height: 256px; width: 100%; margin: 6px 0 0; }
+  .ds-obs-globe > section { height: calc(100% - 16px); margin-top: 8px; }
+  .ds-obs-globe-2d { height: auto; aspect-ratio: 2.2 / 1; min-height: 140px; }
+  .ds-obs-orbits i:nth-child(1) { width: min(270px, 80%); }
+  .ds-obs-orbits i:nth-child(2), .ds-obs-orbits i:nth-child(3) { width: min(310px, 90%); }
+  .ds-obs-orbits i:nth-child(4) { height: min(300px, 108%); }
+  /* 地区芯片当地球图例：标签收起（国旗+地名自明），省一整行 */
+  .ds-obs-regions { order: 4; margin-top: 10px; width: 100%; align-items: stretch; }
+  .ds-obs-regions nav { width: 100%; column-gap: 5px; }
+  .ds-obs-regions > .ds-obs-k { display: none; }
+
+  /* ---- 指标带 ---- */
+  .ds-obs-band { margin-top: 14px; }
+  .ds-obs-cell { padding: 12px 14px 11px; }
+  .ds-obs-cell::after { top: 12px; right: 12px; }
+  .ds-obs-progress { margin-top: 9px; }
+  /* 吞吐整行就该有整行的气势：上下行各占半幅、数字升到指标档，
+     单位和「下行」退到小号不抢宽度；GB/s 也在半幅内收敛 */
+  .ds-obs-speed { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; font-size: 15px; }
+  .ds-obs-speed .ds-speed-side { min-width: 0; white-space: nowrap;
+    font-size: min(26px, calc(47cqi / var(--ds-fit, 1))); line-height: 1.15; }
+  .ds-obs-speed strong { font-size: 1em; }
+  .ds-obs-speed .ds-speed-unit { font-size: min(13.5px, 0.54em); font-weight: 550; color: var(--bp-muted-fg); }
+  .ds-obs-speed .ds-speed-lab { font-size: 12.5px; }
+  .ds-obs-cell-expiry ul { margin-top: 7px; }
+  /* 格题一行读完：字距收一点，编号位留 28px，「当前剩余价值 + 切换」刚好同行 */
+  .ds-obs-cell > .ds-obs-k, .ds-obs-cell > button.ds-obs-k {
+    padding-right: 28px; white-space: nowrap; letter-spacing: 0.03em; }
+  .ds-obs-switch { padding: 0 4px; }
+
+  /* ---- 节点名：宁可两行，不要省略号 ---- */
+  .ds-node-name {
+    white-space: normal; overflow: hidden; text-overflow: clip;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    line-height: 1.35; overflow-wrap: anywhere;
+  }
+
+  /* ---- 工具条：快捷筛选一排横滑，不再堆三行 ---- */
+  .ds-quick-row {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px;
+  }
+  .ds-quick-row::-webkit-scrollbar { display: none; }
+  .ds-quick-row > button { flex: none; white-space: nowrap; }
+
+  /* ---- 表格 → 带标签的紧凑行（节点列表 / 设备表 / 网卡表共用）----
+     表头收起（排序有上方的排序下拉），每格自带小标签；
+     首格整行当标题，其余三列网格，长值格用 .ds-mt-wide 占两列。 */
+  .ds-mtable, .ds-mtable tbody { display: block; min-width: 0 !important; width: 100%; }
+  .ds-mtable thead { display: none; }
+  .ds-mtable tr {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 14px; row-gap: 9px; padding: 12px 14px;
+    border-bottom: 1px solid var(--obs-line);
+  }
+  .ds-mtable tr:last-child { border-bottom: 0; }
+  .ds-mtable td { display: block; min-width: 0; padding: 0 !important; border: 0 !important;
+    white-space: normal !important; overflow: visible; text-overflow: clip; }
+  .ds-mtable td:first-child { grid-column: 1 / -1; max-width: none; }
+  .ds-mtable td[data-l]::before {
+    content: attr(data-l); display: block; margin-bottom: 1px;
+    font-family: var(--font-sans); font-size: 11.5px; font-weight: 650;
+    letter-spacing: 0.06em; color: var(--obs-gold);
+  }
+  .ds-mtable .ds-mt-wide { grid-column: span 2; }
+  .ds-mtable .ds-mt-end { text-align: right; justify-self: end; }
+  .ds-mtable .ds-mt-group { grid-column: 1 / -1; }
+  /* 图纸设备表在图框里：行距收紧，斑马纹保留 */
+  .bp-table.ds-mtable tr { padding: 10px 4px; }
+  .bp-table.ds-mtable td:first-child { font-size: 14px; }
+  /* 网格已定宽，数字格的占位撑宽只会把数值顶得参差，手机上撤掉 */
+  .ds-mtable .ds-cell::after { display: none; }
+
+  /* 对比矩阵天生要横着比：只让它自己滚，参数列钉住不迷路 */
+  .ds-compare-table th:first-child, .ds-compare-table td:first-child {
+    position: sticky; left: 0; z-index: 1;
+    background: var(--bp-paper); box-shadow: 1px 0 0 var(--obs-line);
+  }
+
+  /* ---- 图纸 ---- */
+  .bp-sect { margin: 22px 0 6px; gap: 9px; }
+  .bp-bus { line-height: 1.7; padding: 8px 10px; }
+  .bp-device { align-items: flex-start; }
+  .bp-device .ds-node-name { font-size: 13.5px; }
+
+  /* ---- 详情页 KPI：两列，数值不降档，副行自然换行 ---- */
+  .ds-kpi { padding: 13px 14px; }
+  .ds-kpi p { white-space: normal !important; overflow: visible; text-overflow: clip; line-height: 1.55; }
+  .ds-kpi-speed { flex-direction: column; align-items: flex-start !important; gap: 1px !important; }
+  .ds-kpi-speed > span { white-space: nowrap; }
+}

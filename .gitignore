@@ -1,0 +1,33 @@
+# 依赖与构建产物（安装 zip 由 GitHub Releases 提供，不进仓库）
+node_modules/
+dist/
+out/
+*.zip
+*.sha256
+
+# 本地预览截图（仓库里只保留 docs/preview.svg 示意图）
+preview/
+
+# 临时文件与缓存
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.tsbuildinfo
+.vite/
+.cache/
+coverage/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# 密钥与本地环境（永不进仓库）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*
+*secret*
