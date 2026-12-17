@@ -5,7 +5,7 @@ out/
 *.zip
 *.sha256
 
-# 本地预览截图（仓库里只保留 docs/preview.svg 示意图）
+# 本地预览截图（仓库里只保留 docs/screenshot-*.svg 的 README 真实截图）
 preview/
 
 # 临时文件与缓存
