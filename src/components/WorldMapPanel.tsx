@@ -1062,7 +1062,7 @@ export function WorldMapPanel({
     ro?.observe(canvas);
     const mo = new MutationObserver(colors);
     // 球体中性墨不变，飞线与选中点跟配色走，明暗/配色切换都要重读令牌。
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-color-mode", "data-bp-palette", "class", "style"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-color-mode", "data-datum-palette", "class", "style"] });
     window.addEventListener("resize", measure);
     document.addEventListener("visibilitychange", visibility);
     reduced.addEventListener("change", preference);

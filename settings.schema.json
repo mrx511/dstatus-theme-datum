@@ -47,10 +47,10 @@
     },
     "palette": {
       "default": "datum",
-      "description": "datum 暖金 / blueprint 晒图蓝 / emerald 翠绿 / amethyst 紫晶。配色只动纸底冷暖、细线、编号、飞线、进度线、折线与选中态，地球本体恒为中性深墨；访客可在前台外观菜单本机改，没改过的访客跟随这里",
+      "description": "datum 暖金 / cyanotype 晒图蓝 / emerald 翠绿 / amethyst 紫晶。配色只动纸底冷暖、细线、编号、飞线、进度线、折线与选中态，地球本体恒为中性深墨；访客可在前台外观菜单本机改，没改过的访客跟随这里",
       "enum": [
         "datum",
-        "blueprint",
+        "cyanotype",
         "emerald",
         "amethyst"
       ],

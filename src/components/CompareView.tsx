@@ -13,12 +13,22 @@ export function CompareView({
   const ds = getSdk();
   const fm = ds.format;
   const [picked, setPicked] = useState<string[]>(() => {
-    const saved = ds.storage.get<string[]>("bp-compare", []);
-    return Array.isArray(saved) ? saved.filter((s) => typeof s === "string").slice(0, 4) : [];
+    const clean = (v: unknown) =>
+      Array.isArray(v) ? v.filter((s): s is string => typeof s === "string").slice(0, 4) : [];
+    const saved = ds.storage.get<string[] | null>("compare", null);
+    if (saved !== null) return clean(saved);
+    // 旧存储键迁移：读到旧键的值就写进新键并清空旧键，之后只认新键
+    // （新键用 null 区分「没存过」和「访客主动清空」，清空后不会把旧选择复活）
+    const migrated = clean(ds.storage.get<string[]>("bp-compare", []));
+    if (migrated.length > 0) {
+      ds.storage.set("compare", migrated);
+      ds.storage.set("bp-compare", []);
+    }
+    return migrated;
   });
 
   useEffect(() => {
-    ds.storage.set("bp-compare", picked);
+    ds.storage.set("compare", picked);
   }, [ds, picked]);
 
   const selected = useMemo(
@@ -42,9 +52,9 @@ export function CompareView({
       label: "状态",
       render: (n) =>
         n.online ? (
-          <span className="bp-stamp ok">在线</span>
+          <span className="dw-stamp ok">在线</span>
         ) : (
-          <span className="bp-stamp">离线</span>
+          <span className="dw-stamp">离线</span>
         )
     },
     {
@@ -118,7 +128,7 @@ export function CompareView({
       render: (n) => {
         const net = netMap[n.sid];
         if (!net) return "—";
-        if (net.unresponsive) return <span className="bp-num-alert">无响应</span>;
+        if (net.unresponsive) return <span className="dw-num-alert">无响应</span>;
         return (
           <span>
             {fm.latency(net.latencyMs).text} · {fm.loss(net.lossPct).text}
@@ -141,7 +151,7 @@ export function CompareView({
   ];
 
   return (
-    <section aria-label="节点对比" className="bp-enter space-y-3">
+    <section aria-label="节点对比" className="dw-enter space-y-3">
       <div className="ds-surface rounded-xl border p-3.5">
         <div className="mb-2 flex flex-wrap items-baseline gap-2">
           <h3 className="m-0 text-[15px] font-semibold">
@@ -169,7 +179,7 @@ export function CompareView({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggle(node.sid)}
-                className="bp-tab inline-flex items-center gap-1.5 !py-1"
+                className="dw-tab inline-flex items-center gap-1.5 !py-1"
               >
                 <RegionIcon region={node.region} size="sm" />
                 {node.name}

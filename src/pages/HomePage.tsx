@@ -24,7 +24,7 @@ import {
 } from "../sdk";
 import { HomeDashboard } from "../components/HomeDashboard";
 import { IspTrendBars } from "../components/IspTrendBars";
-import { BlueprintView } from "../components/BlueprintView";
+import { DrawingView } from "../components/DrawingView";
 import { CompareView } from "../components/CompareView";
 
 const EXPIRY_OPTIONS: Array<{ id: ExpiryFilter; label: string }> = [
@@ -121,8 +121,8 @@ const NodeCard = memo(function NodeCard({
 
   return (
     <article
-      style={{ ["--bp-i" as string]: Math.min(index, 12) }}
-      className={`ds-surface bp-enter group relative flex flex-col rounded-xl border transition-colors ${
+      style={{ ["--datum-i" as string]: Math.min(index, 12) }}
+      className={`ds-surface dw-enter group relative flex flex-col rounded-xl border transition-colors ${
         compact ? "p-3.5 gap-2.5" : "p-4 gap-3"
       }`}
     >
@@ -582,15 +582,26 @@ export function HomePage() {
   const [hoveredRegion, setHoveredRegion] = useState<string | null>(null);
   const allNodesRes = useResource(ds.nodes);
   const [tool, setToolState] = useState<"nodes" | "drawing" | "compare">(() => {
-    const saved = ds.storage.get<string>("bp-tool", "");
-    if (saved === "blueprint") return "drawing"; // 改名前的旧值
-    return saved === "drawing" || saved === "compare" || saved === "nodes"
-      ? saved
-      : settings.defaultView;
+    const normalize = (v: string | null) =>
+      v === "blueprint"
+        ? "drawing" // 旧保存值兼容：图纸视图以前存的是 "blueprint"
+        : v === "drawing" || v === "compare" || v === "nodes"
+          ? v
+          : null;
+    const saved = normalize(ds.storage.get<string | null>("tool", null));
+    if (saved) return saved;
+    // 旧存储键迁移：读到旧键的值就写进新键并清空旧键，之后只认新键
+    const migrated = normalize(ds.storage.get<string>("bp-tool", ""));
+    if (migrated) {
+      ds.storage.set<string>("tool", migrated);
+      ds.storage.set<string>("bp-tool", "");
+      return migrated;
+    }
+    return settings.defaultView;
   });
   const setTool = (next: "nodes" | "drawing" | "compare") => {
     setToolState(next);
-    ds.storage.set<string>("bp-tool", next);
+    ds.storage.set<string>("tool", next);
   };
   const [filtersOpen, setFiltersOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -739,7 +750,7 @@ export function HomePage() {
 
       {/* 编号眉题标题栏：图号 —— 站名，细线连接，右侧在线数描边胶囊 */}
       <div className="flex items-center gap-3 pt-1 text-[11.5px] text-zinc-500 dark:text-zinc-400">
-        <span className="bp-display shrink-0 whitespace-nowrap font-semibold tracking-[0.14em]" style={{ color: "var(--obs-gold)" }}>00 · DT-26-001</span>
+        <span className="dw-display shrink-0 whitespace-nowrap font-semibold tracking-[0.14em]" style={{ color: "var(--obs-gold)" }}>00 · DT-26-001</span>
         <span aria-hidden="true" className="h-px flex-1 bg-zinc-300/70 dark:bg-zinc-700/70" />
         <span className="hidden truncate text-[12.5px] font-medium sm:block">{cfg.site.name || "DStatus"} · 运维图纸</span>
         {ov && (
@@ -764,7 +775,7 @@ export function HomePage() {
               type="button"
               aria-pressed={tool === id}
               onClick={() => setTool(id)}
-              className="bp-tab"
+              className="dw-tab"
             >
               {label}
             </button>
@@ -774,7 +785,7 @@ export function HomePage() {
         <div className="ds-quick-row inline-flex gap-1 sm:flex-wrap" role="group" aria-label="快捷控制">
           <button
             type="button"
-            className="bp-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
+            className="dw-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
             aria-pressed={!hasActiveFilters}
             onClick={() => { ds.homeQuery.reset(); setTool("nodes"); }}
           >
@@ -782,7 +793,7 @@ export function HomePage() {
           </button>
           <button
             type="button"
-            className="bp-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
+            className="dw-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
             aria-pressed={query.status === "offline"}
             onClick={() => { ds.homeQuery.set({ status: query.status === "offline" ? "all" : "offline" }); setTool("nodes"); }}
           >
@@ -790,7 +801,7 @@ export function HomePage() {
           </button>
           <button
             type="button"
-            className="bp-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
+            className="dw-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
             aria-pressed={selectedHealth.includes("warn") && selectedHealth.includes("critical")}
             onClick={() => {
               const on = selectedHealth.includes("warn") && selectedHealth.includes("critical");
@@ -802,7 +813,7 @@ export function HomePage() {
           </button>
           <button
             type="button"
-            className="bp-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
+            className="dw-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
             aria-pressed={query.expiry === "within30d"}
             onClick={() => { ds.homeQuery.set({ expiry: query.expiry === "within30d" ? "all" : "within30d" }); setTool("nodes"); }}
           >
@@ -810,7 +821,7 @@ export function HomePage() {
           </button>
           <button
             type="button"
-            className="bp-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
+            className="dw-tab !px-2 sm:!px-2.5 !py-1 text-[12.5px]"
             aria-pressed={Boolean(query.pinnedFirst)}
             onClick={() => { ds.homeQuery.set({ pinnedFirst: !query.pinnedFirst }); setTool("nodes"); }}
           >
@@ -820,7 +831,7 @@ export function HomePage() {
       </div>
 
       {tool === "drawing" ? (
-        <BlueprintView
+        <DrawingView
           nodes={allNodesRes.data?.list ?? nodes}
           netMap={netMap}
           siteName={cfg.site.name || "DStatus"}

@@ -1,10 +1,8 @@
 # Datum · 工程图纸（DStatus 主题）
 
 > **这是 DStatus 版。** 如果你用的是 Komari，请看
-> [**mrx511/komari-theme-blueprint**](https://github.com/mrx511/komari-theme-blueprint)——
-> 同一套图纸设计、两个面板各一个版本，安装包互不通用。（Komari 版仓库
-> 即将改名为 `komari-theme-datum`，改名后旧链接会由 GitHub 自动重定向，
-> 点上面的链接一样能到。）
+> [**mrx511/komari-theme-datum**](https://github.com/mrx511/komari-theme-datum)——
+> 同一套图纸设计、两个面板各一个版本，安装包互不通用。
 
 Datum 意为「基准」——工程图上一切尺寸都从它量起。这个主题把节点监控
 做成一张工程图纸：首页左侧是巨型在线数，右侧悬一颗深墨点阵地球，下方一条
@@ -55,7 +53,7 @@ Datum 意为「基准」——工程图上一切尺寸都从它量起。这个�
 深色晒图蓝的同一张首页——换配色和明暗只动纸底、细线、编号、飞线与
 进度线，地球本体还是那颗中性深墨球：
 
-![Datum 首页（深色晒图蓝，本地演示数据截图）](docs/screenshot-dark-blueprint.svg)
+![Datum 首页（深色晒图蓝，本地演示数据截图）](docs/screenshot-dark-cyanotype.svg)
 
 <p>
   <img src="docs/screenshot-drawing.svg" width="68%" alt="Datum 图纸视图：拓扑总图与分区图（本地演示数据截图）" />
@@ -91,7 +89,7 @@ Datum 意为「基准」——工程图上一切尺寸都从它量起。这个�
 
 | 设置 | 默认值 | 说明 |
 | --- | --- | --- |
-| 配色 `palette` | `datum` | `datum` 暖金 / `blueprint` 晒图蓝 / `emerald` 翠绿 / `amethyst` 紫晶；访客可在前台外观菜单本机改，没改过的跟随这里 |
+| 配色 `palette` | `datum` | `datum` 暖金 / `cyanotype` 晒图蓝 / `emerald` 翠绿 / `amethyst` 紫晶；访客可在前台外观菜单本机改，没改过的跟随这里 |
 | 特效强度 `effects` | `full` | `full` 全开（星尘、辉光、毛玻璃、入场动画）/ `subtle` 轻量 / `off` 纯图纸、性能优先 |
 | 深色星尘背景 `starfield` | 开 | 深色模式叠加细星尘点缀层；特效为 `off` 时自动关闭 |
 | 首页默认视图 `defaultView` | `nodes` | `nodes` 节点（首页概览 + 列表）/ `drawing` 图纸；访客本机切换后记住访客选择 |
@@ -111,11 +109,13 @@ Datum 意为「基准」——工程图上一切尺寸都从它量起。这个�
 替换后访客会直接看到新版。稳妥做法是先留一份旧版 zip（Releases 里历代
 版本都在），或在低峰时更新；不满意就重新上传旧版 zip 回退。
 
-（Datum 原名 Blueprint；DStatus 版此前没公开发布过，v1.0.4 就是它的首个
-公开版本。主题 ID 随更名改为 `datum`——如果你手里有旧 ID `blueprint` 的
-测试包，新包会作为新主题安装，在后台启用 Datum 后把旧主题删掉即可；
-主题设置与访客本机的视图选择都按主题 ID 分开存，切换后会回到
-默认值，重新选一次就好。）
+（DStatus 版 v1.0.4 是首个公开版本，主题 ID 是 `datum`。如果你手里有
+公开版之前流出的测试包（主题 ID 不是 `datum`），新包会作为新主题安装，
+在后台启用 Datum 后把旧主题删掉即可；主题设置与访客本机的视图选择都
+按主题 ID 分开存，切换后会回到默认值，重新选一次就好。）
+
+v1.0.5 起晒图蓝的内部配色值叫 `cyanotype`；站点设置和访客浏览器里
+已保存的旧值会自动按晒图蓝读取，站长和访客都不用重新选。
 
 ## 常见问题
 
@@ -124,7 +124,7 @@ Datum 意为「基准」——工程图上一切尺寸都从它量起。这个�
 
 **这是 Komari 主题吗？能装到 Komari 吗？**
 不能。本仓库是 DStatus 版，安装包是 DStatus 的主题 zip。Komari 请用
-[komari-theme-blueprint](https://github.com/mrx511/komari-theme-blueprint)。
+[komari-theme-datum](https://github.com/mrx511/komari-theme-datum)。
 
 **启用后前台异常，访客会看到白屏吗？**
 不会长时间白屏。DStatus 宿主带守护：主题 10 秒内没完成首屏或就绪前抛错，
@@ -177,7 +177,7 @@ Releases 页还是空的，安装包先按上面的 `npm run pack` 自己打，�
 
 ## 相关项目
 
-- **Komari 版**：[mrx511/komari-theme-blueprint](https://github.com/mrx511/komari-theme-blueprint)
+- **Komari 版**：[mrx511/komari-theme-datum](https://github.com/mrx511/komari-theme-datum)
 - **DStatus 版**（本仓库）：[mrx511/dstatus-theme-datum](https://github.com/mrx511/dstatus-theme-datum)
 
 两个版本共享 Datum 的设计语言，各自对接自己面板的主题 SDK，
@@ -185,8 +185,8 @@ Releases 页还是空的，安装包先按上面的 `npm run pack` 自己打，�
 
 ## 许可证
 
-MIT License，见 [`LICENSE`](LICENSE)。该文件包含许可证全文及其中载明的
-版权声明（Copyright (c) 2025 Tony Liu），再分发时请按 MIT 条款一并保留；
-发布 zip 里也附了同一份声明（`dist/LICENSE.txt`）。
+MIT License，见 [`LICENSE`](LICENSE)。该文件包含许可证全文及版权声明，
+再分发时请按 MIT 条款一并保留；发布 zip 里也附了同一份声明
+（`dist/LICENSE.txt`）。
 
 — Datum by [mrx511](https://github.com/mrx511)

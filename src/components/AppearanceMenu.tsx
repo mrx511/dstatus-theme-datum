@@ -19,7 +19,7 @@ const COLOR_OPTIONS: Array<{ id: ColorPreference; label: string }> = [
 
 const PALETTE_OPTIONS = [
   { id: "datum", label: "暖金", swatch: "#a87b2d" },
-  { id: "blueprint", label: "晒图蓝", swatch: "#2456a6" },
+  { id: "cyanotype", label: "晒图蓝", swatch: "#2456a6" },
   { id: "emerald", label: "翠绿", swatch: "#147a5a" },
   { id: "amethyst", label: "紫晶", swatch: "#6b4fa1" }
 ] as const satisfies ReadonlyArray<{ id: PaletteId; label: string; swatch: string }>;

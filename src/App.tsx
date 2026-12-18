@@ -64,9 +64,9 @@ export function App() {
   // 配色/特效/星尘：写到 <html> 数据属性驱动 CSS 令牌。
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset.bpPalette = palette;
-    root.dataset.bpEffects = settings.effects;
-    root.dataset.bpStarfield = settings.starfield ? "on" : "off";
+    root.dataset.datumPalette = palette;
+    root.dataset.datumEffects = settings.effects;
+    root.dataset.datumStarfield = settings.starfield ? "on" : "off";
   }, [palette, settings.effects, settings.starfield]);
 
   const prevSchemaWidthRef = useRef(settings.layoutWidth);

@@ -85,9 +85,15 @@ type StoredLayoutWidth = LayoutWidthMode | "default";
 
 const LAYOUT_WIDTH_STORAGE_KEY = "layoutWidth";
 
-export type PaletteId = "datum" | "blueprint" | "emerald" | "amethyst";
-export const PALETTE_IDS: PaletteId[] = ["datum", "blueprint", "emerald", "amethyst"];
+export type PaletteId = "datum" | "cyanotype" | "emerald" | "amethyst";
+export const PALETTE_IDS: PaletteId[] = ["datum", "cyanotype", "emerald", "amethyst"];
 const PALETTE_STORAGE_KEY = "palette";
+
+/** 旧保存值兼容：晒图蓝以前存的是 "blueprint"，站点设置与访客本机覆盖读到都按 cyanotype 处理 */
+function normalizePalette(value: unknown): PaletteId | null {
+  if (value === "blueprint") return "cyanotype";
+  return PALETTE_IDS.includes(value as PaletteId) ? (value as PaletteId) : null;
+}
 
 export type EffectsLevel = "full" | "subtle" | "off";
 export type CardDensity = "mini" | "compact" | "comfortable" | "large";
@@ -116,11 +122,10 @@ export function useThemeSettings(): ThemeUserSettings {
   const raw = (cfg.themeSettings ?? {}) as Record<string, unknown>;
   return useMemo(
     () => ({
-      palette: PALETTE_IDS.includes(raw.palette as PaletteId)
-        ? (raw.palette as PaletteId)
-        : "datum",
+      palette: normalizePalette(raw.palette) ?? "datum",
       effects: raw.effects === "subtle" || raw.effects === "off" ? raw.effects : "full",
       starfield: raw.starfield !== false,
+      // 旧保存值兼容：图纸视图以前存的是 "blueprint"
       defaultView: raw.defaultView === "drawing" || raw.defaultView === "blueprint" ? "drawing" : "nodes",
       density:
         raw.density === "mini" || raw.density === "comfortable" || raw.density === "large"
@@ -199,7 +204,7 @@ export function usePalette(): {
   );
   const get = useCallback((): PaletteId | "default" => {
     const val = ds.storage.get<string>(PALETTE_STORAGE_KEY, "default");
-    return PALETTE_IDS.includes(val as PaletteId) ? (val as PaletteId) : "default";
+    return normalizePalette(val) ?? "default";
   }, [ds]);
   const override = useSyncExternalStore(subscribe, get, get);
   const setPalette = useCallback(
