@@ -20,6 +20,7 @@ import {
   useStore
 } from "../sdk";
 import { InteractiveChart } from "./InteractiveChart";
+import { IpqPanel } from "./IpqReport";
 
 type ResourceHandle<T> = Resource<T> & { refresh: () => Promise<Resource<T>> };
 
@@ -1165,6 +1166,13 @@ export function NqNodeDrawer({
   const handle = useMemo(() => ds.node(node.sid), [ds, node.sid]);
   const ipRes = useResource(handle.ipInfo);
   const streamRes = useResource(handle.streamingUnlock);
+  const features = useStore(ds.features);
+  // 完整 IP 质量报告沿用访客门禁：ip-info 与 streaming-unlock 均放行才 fetch / 展示
+  const ipqEnabled =
+    features["ip-info"]?.availability === "ok" &&
+    features["streaming-unlock"]?.availability === "ok" &&
+    ipRes.availability === "ok" &&
+    streamRes.availability === "ok";
 
   const targetById = useMemo(() => new Map(targets.map((t) => [t.id, t])), [targets]);
 
@@ -1847,7 +1855,11 @@ export function NqNodeDrawer({
               </div>
             </div>
           ) : (
-            /* Tab 2: 完整 IP 质量九项风险信号 + IPv4/IPv6 流媒体与 AI 解锁矩阵 */
+            /* Tab 2: 完整 IP 质量报告（/ipq/nodes.json）；无数据/失败时回退九项风险信号 + 解锁矩阵 */
+            <IpqPanel
+              nodeName={node.name}
+              enabled={ipqEnabled}
+              fallback={
             <div className="grid grid-cols-1 @[960px]/drawer:grid-cols-[minmax(320px,0.82fr)_minmax(0,1.45fr)] gap-4 items-start text-xs">
               {ipRes.data ? (
                 <div className="rounded-xl border border-zinc-200/75 dark:border-zinc-800 p-4 space-y-3">
@@ -2093,6 +2105,8 @@ export function NqNodeDrawer({
                 </div>
               )}
             </div>
+              }
+            />
           )}
         </div>
       </aside>

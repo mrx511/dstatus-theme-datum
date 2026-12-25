@@ -1,0 +1,84 @@
+--- a/ip.sh
++++ b/ip.sh
+@@ -6623,6 +6623,63 @@
+             case "$bst" in clean) ((bl_c++)) ;; marked) ((bl_m++)) ;; listed) ((bl_b++)) ;; esac
+         done
+ 
++        # --- ip-quality patch: multi-DB types & risk factors (kv -> JSON) ---
++        local types_json factors_json
++        types_json=$(jq -cn \
++            --arg ippure_u "$u_ippure" --arg ipforai_u "$u_ipforai" --arg ipforai_c "$c_ipforai" \
++            --arg ipreg_u "$u_ipreg" --arg ipreg_c "$c_ipreg" \
++            --arg ip2proxy_u "$u_px" \
++            --arg ipinfo_u "$u_ipinfo" --arg ipinfo_c "$c_ipinfo" \
++            --arg ipapi_u "$u_ipapi" --arg ipquery_c "$c_ipq" '
++            def s(x): if x == "" then null else x end;
++            {
++                ippure:     {usage: s($ippure_u),  company: s($ippure_u)},
++                ipforai:    {usage: s($ipforai_u), company: s($ipforai_c)},
++                ipregistry: {usage: s($ipreg_u),   company: s($ipreg_c)},
++                ip2proxy:   {usage: s($ip2proxy_u), company: s($ipforai_c)},
++                scamalytics:{usage: null, company: null},
++                ipwhois:    {usage: null, company: null},
++                ipinfo:     {usage: s($ipinfo_u),  company: s($ipinfo_c)},
++                ipquery:    {usage: null, company: s($ipquery_c)},
++                ipapi:      {usage: s($ipapi_u),   company: null}
++            }')
++        factors_json=$(jq -cn \
++            --arg ippure_cc "$(kv_get "$dir/ippure" "cc")" --arg ippure_srv "$(kv_get "$dir/ippure" "srv")" \
++            --arg ai_cc "$(kv_get "$dir/ipforai" "cc")" \
++            --arg ai_proxy "$ai_proxy" --arg ai_tor "$ai_tor" --arg ai_vpn "$ai_vpn" \
++            --arg ai_srv "$ai_srv" --arg ai_abuse "$ai_abuse" --arg ai_bot "$ai_bot" \
++            --arg reg_cc "$(kv_get "$dir/ipregistry" "cc")" --arg reg_proxy "$(kv_get "$dir/ipregistry" "proxy")" \
++            --arg reg_tor "$(kv_get "$dir/ipregistry" "tor")" --arg reg_vpn "$(kv_get "$dir/ipregistry" "vpn")" \
++            --arg reg_srv "$(kv_get "$dir/ipregistry" "srv")" --arg reg_abuse "$(kv_get "$dir/ipregistry" "abuse")" \
++            --arg scam_cc "$(kv_get "$dir/scamalytics" "cc")" --arg scam_proxy "$(kv_get "$dir/scamalytics" "proxy")" \
++            --arg scam_tor "$(kv_get "$dir/scamalytics" "tor")" --arg scam_vpn "$(kv_get "$dir/scamalytics" "vpn")" \
++            --arg scam_srv "$(kv_get "$dir/scamalytics" "srv")" --arg scam_abuse "$(kv_get "$dir/scamalytics" "abuse")" \
++            --arg scam_bot "$(kv_get "$dir/scamalytics" "bot")" \
++            --arg who_cc "$(kv_get "$dir/ipwhois" "cc")" --arg who_proxy "$(kv_get "$dir/ipwhois" "proxy")" \
++            --arg who_tor "$(kv_get "$dir/ipwhois" "tor")" --arg who_vpn "$(kv_get "$dir/ipwhois" "vpn")" \
++            --arg who_srv "$(kv_get "$dir/ipwhois" "srv")" \
++            --arg info_cc "$(kv_get "$dir/ipinfo" "cc")" --arg info_proxy "$(kv_get "$dir/ipinfo" "proxy")" \
++            --arg info_tor "$(kv_get "$dir/ipinfo" "tor")" --arg info_vpn "$(kv_get "$dir/ipinfo" "vpn")" \
++            --arg info_srv "$(kv_get "$dir/ipinfo" "srv")" \
++            --arg q_cc "$(kv_get "$dir/ipquery" "cc")" --arg q_proxy "$(kv_get "$dir/ipquery" "proxy")" \
++            --arg q_tor "$(kv_get "$dir/ipquery" "tor")" --arg q_vpn "$(kv_get "$dir/ipquery" "vpn")" \
++            --arg q_srv "$(kv_get "$dir/ipquery" "srv")" \
++            --arg api_cc "$(kv_get "$dir/ipapicom" "cc")" --arg api_proxy "$(kv_get "$dir/ipapicom" "proxy")" \
++            --arg api_srv "$(kv_get "$dir/ipapicom" "srv")" '
++            def s(x): if x == "" then null else x end;
++            def b(x): if x == "true" then true elif x == "false" then false else null end;
++            {
++                ippure:     {region: s($ippure_cc), proxy: null, tor: null, vpn: null, server: b($ippure_srv), abuse: null, bot: null},
++                ipforai:    {region: s($ai_cc), proxy: b($ai_proxy), tor: b($ai_tor), vpn: b($ai_vpn), server: b($ai_srv), abuse: b($ai_abuse), bot: b($ai_bot)},
++                ipregistry: {region: s($reg_cc), proxy: b($reg_proxy), tor: b($reg_tor), vpn: b($reg_vpn), server: b($reg_srv), abuse: b($reg_abuse), bot: null},
++                scamalytics:{region: s($scam_cc), proxy: b($scam_proxy), tor: b($scam_tor), vpn: b($scam_vpn), server: b($scam_srv), abuse: b($scam_abuse), bot: b($scam_bot)},
++                ipwhois:    {region: s($who_cc), proxy: b($who_proxy), tor: b($who_tor), vpn: b($who_vpn), server: b($who_srv), abuse: null, bot: null},
++                ipinfo:     {region: s($info_cc), proxy: b($info_proxy), tor: b($info_tor), vpn: b($info_vpn), server: b($info_srv), abuse: null, bot: null},
++                ipquery:    {region: s($q_cc), proxy: b($q_proxy), tor: b($q_tor), vpn: b($q_vpn), server: b($q_srv), abuse: null, bot: null},
++                ipapi:      {region: s($api_cc), proxy: b($api_proxy), tor: null, vpn: null, server: b($api_srv), abuse: null, bot: null}
++            }')
++        # --- end ip-quality patch ---
++
+         jq -cn \
+             --arg ver "$SCRIPT_VERSION" \
+             --arg project_url "$PROJECT_URL" \
+@@ -6660,6 +6717,8 @@
+             --argjson bl_clean "$bl_c" \
+             --argjson bl_marked "$bl_m" \
+             --argjson bl_listed "$bl_b" \
++            --argjson types "$types_json" \
++            --argjson factors "$factors_json" \
+             '{
+                 head: ({ version: $ver } + (if $project_url=="" then {} else { projectUrl: $project_url } end) + { time: $time, ip: $ip, stack: $stack, imageUrl: (if $img_url=="" then null else $img_url end) }),
+                 basic: {
+@@ -6677,6 +6736,8 @@
+                     isNative: $native,
+                     ownership: (if $ownership=="" then null else $ownership end)
+                 },
++                types: $types,
++                factors: $factors,
+                 scores: {
+                     ippureFraudScore: (if $s_ippure=="" then null else ($s_ippure|tonumber) end),
+                     scamalyticsScore: (if $s_scam=="" then null else ($s_scam|tonumber) end),

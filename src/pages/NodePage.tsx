@@ -32,6 +32,7 @@ import {
 import { InteractiveChart, type ChartSeries } from "../components/InteractiveChart";
 import { IspTrendBars } from "../components/IspTrendBars";
 import { NodeSwitcher } from "../components/NodeSwitcher";
+import { IpqPanel } from "../components/IpqReport";
 
 const HISTORY_RANGES: HistoryRange[] = ["10min", "1h", "24h", "7d", "30d", "60d"];
 const DISK_RANGES: Array<{ id: DiskHistoryRange; label: string }> = [
@@ -1547,11 +1548,18 @@ function PlatformCard({ p }: { p: PlatformView }) {
   );
 }
 
-function IpStreamingTab({ handle }: { handle: NodeHandle }) {
+function IpStreamingTab({ handle, nodeName }: { handle: NodeHandle; nodeName: string }) {
   const ds = getSdk();
   const fm = ds.format;
   const ipRes = useResource(handle.ipInfo);
   const streamRes = useResource(handle.streamingUnlock);
+  const features = useStore(ds.features);
+  // 完整 IP 质量报告沿用访客门禁：ip-info 与 streaming-unlock 均放行才 fetch / 展示
+  const ipqEnabled =
+    features["ip-info"]?.availability === "ok" &&
+    features["streaming-unlock"]?.availability === "ok" &&
+    ipRes.availability === "ok" &&
+    streamRes.availability === "ok";
 
   const [category, setCategory] = useState<NonNullable<StreamingQuery["category"]>>("popular");
   const [statusFilter, setStatusFilter] = useState<"all" | PlatformKind>("all");
@@ -1695,6 +1703,10 @@ function IpStreamingTab({ handle }: { handle: NodeHandle }) {
         : "#52525b";
 
   return (
+    <IpqPanel
+      nodeName={nodeName}
+      enabled={ipqEnabled}
+      fallback={
     <div className="grid grid-cols-1 @[1240px]/main:grid-cols-[minmax(360px,0.82fr)_minmax(0,1.55fr)] gap-5 items-start">
       {/* IP 地理与风险画像（已移除无信息增量的近似小地图，零异步高度跳动） */}
       <section className="ds-surface min-w-0 rounded-xl border p-4 space-y-4">
@@ -2114,6 +2126,8 @@ function IpStreamingTab({ handle }: { handle: NodeHandle }) {
         )}
       </section>
     </div>
+      }
+    />
   );
 }
 
@@ -2438,7 +2452,7 @@ export function NodePage({ sid }: { sid: string }) {
         {effectiveTab === "network-quality" ? (
           <NodeNetworkTab key={sid} handle={handle} initialTarget={route.params.query?.target} />
         ) : effectiveTab === "ip-info" ? (
-          <IpStreamingTab key={sid} handle={handle} />
+          <IpStreamingTab key={sid} handle={handle} nodeName={v.name} />
         ) : (
           <OverviewTab
             key={sid}
