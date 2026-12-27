@@ -506,7 +506,7 @@ const NodeCard = memo(function NodeCard({
                     <div className="truncate text-[11.5px] font-medium text-zinc-600 dark:text-zinc-300">
                       {shortTargetName(t.name)}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-[12.5px] tabular-nums">
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12.5px] tabular-nums">
                       {showFields.latency && (
                         <span
                           className={
@@ -522,12 +522,14 @@ const NodeCard = memo(function NodeCard({
                           {isUnresp ? "无响应" : noData ? "--" : fm.latency(t.latencyMs).text}
                         </span>
                       )}
-                      {showFields.packetLoss && !isUnresp && t.lossPct !== null && t.lossPct >= 1 && (
+                      {showFields.packetLoss && t.lossPct !== null && (
                         <span
                           className={`text-[11px] font-mono ${
                             t.lossPct >= 3
                               ? "text-rose-600 dark:text-rose-400"
-                              : "text-amber-600 dark:text-amber-400"
+                              : t.lossPct > 0
+                                ? "text-amber-600 dark:text-amber-400"
+                                : "text-zinc-400 dark:text-zinc-500"
                           }`}
                         >
                           {fm.loss(t.lossPct).text}
@@ -535,11 +537,14 @@ const NodeCard = memo(function NodeCard({
                       )}
                     </div>
                     {settings.showSparklines && (
-                      <div className="mt-1.5" style={{ height: 22 }}>
+                      <div
+                        className="mt-1.5"
+                        style={{ height: visibleTargets.length <= 3 ? 76 : 22 }}
+                      >
                         {bucketsByTarget.has(t.targetId) ? (
                           <IspTrendBars
                             buckets={bucketsByTarget.get(t.targetId) ?? []}
-                            height={22}
+                            height={visibleTargets.length <= 3 ? 76 : 22}
                             showTooltip={false}
                           />
                         ) : (
@@ -1470,7 +1475,7 @@ export function HomePage() {
                                   const isUnresp = t.latencyMs === null && (t.lossPct ?? 0) >= 100;
                                   const latWarn = t.severity === "warn" || t.severity === "critical";
                                   return (
-                                    <span key={t.targetId} title={t.name} className="inline-flex items-baseline gap-1">
+                                    <span key={t.targetId} title={t.name} className="inline-flex items-baseline gap-2">
                                       <span className="font-sans text-[11.5px] text-zinc-400 dark:text-zinc-500">
                                         {shortTargetName(t.name)}
                                       </span>
@@ -1498,13 +1503,14 @@ export function HomePage() {
                                       {cfg.home.fields.latency &&
                                         cfg.home.fields.packetLoss &&
                                         !notConfigured &&
-                                        !isUnresp &&
-                                        (t.lossPct ?? 0) >= 1 && (
+                                        t.lossPct !== null && (
                                           <span
                                             className={`text-[11.5px] ${
                                               (t.lossPct ?? 0) >= 3
                                                 ? "text-rose-600 dark:text-rose-400"
-                                                : "text-amber-600 dark:text-amber-400"
+                                                : (t.lossPct ?? 0) > 0
+                                                  ? "text-amber-600 dark:text-amber-400"
+                                                  : "text-zinc-400 dark:text-zinc-500"
                                             }`}
                                           >
                                             {fm.loss(t.lossPct).text}
