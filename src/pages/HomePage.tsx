@@ -199,6 +199,15 @@ const NodeCard = memo(function NodeCard({
   const memLabel = homeMemory.detail === "swap" && node.swap ? "SWAP" : "内存";
 
   const visibleTags = tagsExpanded ? node.tags : node.tags.slice(0, 3);
+  // 自身不带 v6 的节点不显示 v6 行：v6 目标全无延迟数据时整行隐藏
+  const visibleTargets = (() => {
+    const all = sortTargets(net?.targets ?? []);
+    const v6 = all.filter((t) => /v6|ipv6/i.test(t.name));
+    if (v6.length && v6.every((t) => t.latencyMs === null)) {
+      return all.filter((t) => !/v6|ipv6/i.test(t.name));
+    }
+    return all;
+  })();
   const hiddenTagCount = Math.max(0, node.tags.length - visibleTags.length);
 
   return (
@@ -483,12 +492,12 @@ const NodeCard = memo(function NodeCard({
         </div>
       </div>
 
-      {/* 首页网络情况区：逐线路一排展示全部监测目标（桌面 6 列，窄屏 3 列两行），健康值中性、劣化或丢包才亮色 */}
+      {/* 首页网络情况区：逐线路 3 列两行（第一行 v4、第二行 v6；无 v6 节点只一行），健康值中性、劣化或丢包才亮色 */}
       {cfg.home.networkHasTargets && net && (showFields.latency || showFields.packetLoss) && (
         <div className="border-t border-zinc-100 dark:border-zinc-800/75 pt-2.5">
-          {homeNetwork === "isp" && net.targets.length > 0 ? (
+          {homeNetwork === "isp" && visibleTargets.length > 0 ? (
             <div className="grid grid-cols-3 gap-x-2 gap-y-2.5">
-              {sortTargets(net.targets).map((t) => {
+              {visibleTargets.map((t) => {
                 const isUnresp = t.latencyMs === null && (t.lossPct ?? 0) >= 100;
                 const noData = !isUnresp && t.latencyMs === null;
                 const latWarn = t.severity === "warn" || t.severity === "critical";
