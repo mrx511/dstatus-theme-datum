@@ -5,10 +5,11 @@ import { getSdk } from "../sdk";
 /**
  * 官方同源双向网络趋势柱图：
  * - 基线以上：延迟高度（健康态用克制翡翠绿体现线路健康度，告警/严重/无响应分别呈琥珀/玫红，无数据为淡灰）
- * - 统一量程：柱高比例 = sqrt(延迟ms / 300)，封顶 1，最小可见高度 0.14；
+ * - 统一量程：柱高比例 = sqrt(延迟ms / 600)，封顶 1，最小可见高度 0.14；
  *   所有目标、综合模式与详情共用同一量程，柱高可横向比较
- *   （12ms≈20%、33ms≈33%、55ms≈43%、268ms≈94%）
- * - 基线以下：丢包占比（琥珀/红提示）
+ *   （50ms≈29%、200ms≈58%、290ms≈70%、600ms 满格）
+ * - 基线以下：丢包占比 = 丢包% / 10，封顶 1，最小可见高度 0.30
+ *   （3%≈30%、5%≈50%、10% 满格，琥珀/红提示）
  * - 固定高度读数行：idle 与 hover 严格同高，零布局跳动
  */
 export function IspTrendBars({
@@ -53,7 +54,7 @@ export function IspTrendBars({
         {buckets.map((b, idx) => {
           const upRatio =
             b.state === "measured" && b.latencyMs !== null
-              ? Math.max(0.14, Math.min(1, Math.sqrt(b.latencyMs / 300)))
+              ? Math.max(0.14, Math.min(1, Math.sqrt(b.latencyMs / 600)))
               : b.state === "no-data"
                 ? 0.08
                 : 0;
@@ -61,7 +62,7 @@ export function IspTrendBars({
             b.state === "unresponsive"
               ? 1
               : typeof b.lossPct === "number" && b.lossPct > 0
-                ? Math.max(0.22, Math.min(1, b.lossPct / 20))
+                ? Math.max(0.3, Math.min(1, b.lossPct / 10))
                 : 0;
           const isHover = safeHoverIdx === idx;
           return (
