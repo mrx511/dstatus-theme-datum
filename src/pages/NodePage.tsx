@@ -1246,7 +1246,7 @@ function NodeNetworkTab({
                         : ""
                   }`}
                 >
-                  <NumCell value={fm.loss(data.summary.lossPct)} align="left" unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" unitGapClassName="ml-0" />
+                  <NumCell value={fm.loss(data.summary.lossPct)} align="left" unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" unitGapClassName="ml-px" />
                 </div>
               </div>
               <div className="ds-surface rounded-xl border p-3">

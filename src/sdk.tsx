@@ -16,9 +16,9 @@ export function getSdk(): DStatusTheme {
   return window.DStatusTheme;
 }
 
-/** 丢包率百分号紧贴数字：SDK 文本为「0 %」，展示统一收紧为「0%」 */
+/** 丢包率百分号小间距：SDK 文本为「0 %」，展示统一收为发丝空格「0 %」（约 1–2px） */
 export function tightLossText(text: string): string {
-  return text.replace(/\s+%/g, "%");
+  return text.replace(/\s+%/g, "\u200a%");
 }
 
 const EMPTY_RESOURCE: Resource<never> = {
