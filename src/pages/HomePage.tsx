@@ -27,7 +27,7 @@ import { HomeDashboard } from "../components/HomeDashboard";
 import { IspTrendBars } from "../components/IspTrendBars";
 import { DrawingView } from "../components/DrawingView";
 import { CompareView } from "../components/CompareView";
-import { sortTargets } from "../targetOrder";
+import { isV6Target, sortTargets } from "../targetOrder";
 
 const EXPIRY_OPTIONS: Array<{ id: ExpiryFilter; label: string }> = [
   { id: "all", label: "全部到期" },
@@ -199,15 +199,12 @@ const NodeCard = memo(function NodeCard({
   const memLabel = homeMemory.detail === "swap" && node.swap ? "SWAP" : "内存";
 
   const visibleTags = tagsExpanded ? node.tags : node.tags.slice(0, 3);
-  // 自身不带 v6 的节点不显示 v6 行：v6 目标全无延迟数据时整行隐藏
-  const visibleTargets = (() => {
-    const all = sortTargets(net?.targets ?? []);
-    const v6 = all.filter((t) => /v6|ipv6/i.test(t.name));
-    if (v6.length && v6.every((t) => t.latencyMs === null)) {
-      return all.filter((t) => !/v6|ipv6/i.test(t.name));
-    }
-    return all;
-  })();
+  // 首页只显示 v4 三列（Home / 电信 / 教育网）：v6 目标从首页移除，
+  // 只在节点详情抽屉与网络质量页显示，监测目标与详情数据不删。
+  const visibleTargets = sortTargets(net?.targets ?? []).filter(
+    (t) => !isV6Target(t.name)
+  );
+  const hasTags = cfg.home.tagsVisible && node.tags.length > 0;
   const hiddenTagCount = Math.max(0, node.tags.length - visibleTags.length);
 
   return (
@@ -492,9 +489,9 @@ const NodeCard = memo(function NodeCard({
         </div>
       </div>
 
-      {/* 首页网络情况区：逐线路 3 列两行（第一行 v4、第二行 v6；无 v6 节点只一行），健康值中性、劣化或丢包才亮色 */}
+      {/* 首页网络情况区：逐线路只 v4 三列（Home / 电信 / 教育网），v6 只在详情/网络质量显示；健康值中性、劣化或丢包才亮色 */}
       {cfg.home.networkHasTargets && net && (showFields.latency || showFields.packetLoss) && (
-        <div className="border-t border-zinc-100 dark:border-zinc-800/75 pt-2.5">
+        <div className={`border-t border-zinc-100 dark:border-zinc-800/75 pt-2.5 ${!node.purchase && !hasTags ? "mt-auto" : ""}`}>
           {homeNetwork === "isp" && visibleTargets.length > 0 ? (
             <div className="grid grid-cols-3 gap-x-2 gap-y-2.5">
               {visibleTargets.map((t) => {
@@ -503,10 +500,10 @@ const NodeCard = memo(function NodeCard({
                 const latWarn = t.severity === "warn" || t.severity === "critical";
                 return (
                   <div key={t.targetId} className="min-w-0 px-0.5" title={t.name}>
-                    <div className="truncate text-[11.5px] font-medium text-zinc-600 dark:text-zinc-300">
+                    <div className="truncate text-[12.5px] font-medium text-zinc-600 dark:text-zinc-300">
                       {shortTargetName(t.name)}
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[12.5px] tabular-nums">
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13.5px] tabular-nums">
                       {showFields.latency && (
                         <span
                           className={
@@ -524,7 +521,7 @@ const NodeCard = memo(function NodeCard({
                       )}
                       {showFields.packetLoss && t.lossPct !== null && (
                         <span
-                          className={`text-[11px] font-mono ${
+                          className={`text-[12px] font-mono ${
                             t.lossPct >= 3
                               ? "text-rose-600 dark:text-rose-400"
                               : t.lossPct > 0
@@ -538,13 +535,13 @@ const NodeCard = memo(function NodeCard({
                     </div>
                     {settings.showSparklines && (
                       <div
-                        className="mt-1.5"
-                        style={{ height: visibleTargets.length <= 3 ? 76 : 22 }}
+                        className="mt-1"
+                        style={{ height: 22 }}
                       >
                         {bucketsByTarget.has(t.targetId) ? (
                           <IspTrendBars
                             buckets={bucketsByTarget.get(t.targetId) ?? []}
-                            height={visibleTargets.length <= 3 ? 76 : 22}
+                            height={22}
                             showTooltip={false}
                           />
                         ) : (
@@ -606,8 +603,8 @@ const NodeCard = memo(function NodeCard({
       )}
 
       {/* 标签区（支持真实配色与 +N 展开） */}
-      {cfg.home.tagsVisible && node.tags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+      {hasTags && (
+        <div className={`flex flex-wrap items-center gap-1 pt-0.5 ${node.purchase ? "" : "mt-auto"}`}>
           {visibleTags.map((tag) => (
             <TagPill key={`${tag.name}-${tag.href || ""}`} tag={tag} compact onClick={onFilterTag} />
           ))}
@@ -1467,10 +1464,10 @@ export function HomePage() {
                         {net ? (
                           net.unresponsive ? (
                             <span className="text-rose-600 dark:text-rose-400 font-medium">无响应</span>
-                          ) : homeNetwork === "isp" && net.targets.length > 0 ? (
+                          ) : homeNetwork === "isp" && net.targets.some((t) => !isV6Target(t.name)) ? (
                             <>
                               <span className="hidden @[1280px]/main:inline-flex items-baseline gap-2.5">
-                                {sortTargets(net.targets).map((t) => {
+                                {sortTargets(net.targets).filter((t) => !isV6Target(t.name)).map((t) => {
                                   const notConfigured = false;
                                   const isUnresp = t.latencyMs === null && (t.lossPct ?? 0) >= 100;
                                   const latWarn = t.severity === "warn" || t.severity === "critical";

@@ -5,7 +5,14 @@
  * 桌面 6 列一排按此顺序，手机 3 列两行正好呈现为
  * 第一行 Home / 电信 / 教育网，第二行 联通v6 / 电信v6 / 教育网v6。
  * 其余已知运营商组合排在这六条之后，未知目标保持后端顺序垫后（动态扩展不丢目标）。
+ * 首页卡片 / 列表只展示 v4 目标（isV6Target 过滤），v6 三目标只在
+ * 节点详情抽屉与网络质量页展示；详情侧不做过滤，监测目标本身不删。
  */
+
+/** 目标名是否为 IPv6 目标（联通v6 / 电信 IPv6 / 教育网v6 等）。 */
+export function isV6Target(name: string): boolean {
+  return /v6|ipv6/i.test(name);
+}
 export function targetRank(name: string): number {
   const isV6 = /v6|ipv6/i.test(name);
   const isHome = /home/i.test(name);
