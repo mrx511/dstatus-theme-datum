@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { NetworkView, NodeView } from "../dstatus-theme";
-import { getSdk, MetricBar, NumCell, RegionIcon } from "../sdk";
+import { getSdk, MetricBar, NumCell, RegionIcon, tightLossText } from "../sdk";
 
 /** 节点对比工具：最多 4 台横向对比（首页工具「对比」）。 */
 export function CompareView({
@@ -130,8 +130,8 @@ export function CompareView({
         if (!net) return "—";
         if (net.unresponsive) return <span className="dw-num-alert">无响应</span>;
         return (
-          <span>
-            {fm.latency(net.latencyMs).text} · {fm.loss(net.lossPct).text}
+          <span className="font-semibold">
+            {fm.latency(net.latencyMs).text} · {tightLossText(fm.loss(net.lossPct).text)}
           </span>
         );
       }

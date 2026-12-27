@@ -10,6 +10,7 @@ import {
   RegionIcon,
   ResourceBanner,
   Sep,
+  tightLossText,
   useConfig,
   useOptionalResource,
   useResource,
@@ -739,7 +740,7 @@ export function NetworkQualityPage() {
                           <span className="block truncate text-[11.5px] text-zinc-400">{col.name}</span>
                           <div className="mt-0.5 flex items-baseline gap-1 font-mono">
                             <span
-                              className={`font-medium ${latencyTextClass(
+                              className={`font-semibold ${latencyTextClass(
                                 r?.latencySeverity,
                                 isUnresp
                               )}`}
@@ -747,8 +748,8 @@ export function NetworkQualityPage() {
                               {isUnresp ? "无响应" : fm.latency(r?.latencyMs).text}
                             </span>
                             {r && !isUnresp && r.lossPct !== null && r.lossPct > 0 && (
-                              <span className={`text-[11.5px] ${lossTextClass(r.lossPct)}`}>
-                                {fm.loss(r.lossPct).text}
+                              <span className={`text-[11.5px] font-semibold ${lossTextClass(r.lossPct)}`}>
+                                {tightLossText(fm.loss(r.lossPct).text)}
                               </span>
                             )}
                           </div>
@@ -872,7 +873,7 @@ export function NetworkQualityPage() {
                             <td key={col.id} className="px-2 py-2.5 font-mono">
                               <div className="leading-tight">
                                 <div
-                                  className={`font-medium ${latencyTextClass(
+                                  className={`font-semibold ${latencyTextClass(
                                     r?.latencySeverity,
                                     isUnresp
                                   )}`}
@@ -880,7 +881,7 @@ export function NetworkQualityPage() {
                                   {isUnresp ? (
                                     "无响应"
                                   ) : r && r.latencyMs !== null ? (
-                                    <NumCell value={fm.latency(r.latencyMs)} align="left" />
+                                    <NumCell value={fm.latency(r.latencyMs)} align="left" unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" />
                                   ) : (
                                     <span className="text-zinc-400">—</span>
                                   )}
@@ -908,11 +909,11 @@ export function NetworkQualityPage() {
                                     </span>
                                   )}
                                   {hasLoss ? (
-                                    <span className={lossTextClass(r?.lossPct)}>
-                                      {fm.loss(r?.lossPct).text}
+                                    <span className={`font-semibold ${lossTextClass(r?.lossPct)}`}>
+                                      {tightLossText(fm.loss(r?.lossPct).text)}
                                     </span>
                                   ) : (
-                                    <span className="invisible" aria-hidden="true">
+                                    <span className="invisible font-semibold" aria-hidden="true">
                                       0%
                                     </span>
                                   )}

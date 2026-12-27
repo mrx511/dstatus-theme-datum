@@ -371,7 +371,7 @@ export function DrawingView({
                         </>
                       )}
                     </td>
-                    <td data-l="延迟" className={`font-mono ${net && (net.latencyMs ?? 0) >= 150 ? "dw-num-warn" : ""}`}>
+                    <td data-l="延迟" className={`font-mono font-semibold ${net && (net.latencyMs ?? 0) >= 150 ? "dw-num-warn" : ""}`}>
                       {net?.unresponsive ? (
                         <span className="dw-num-alert">无响应</span>
                       ) : net ? (

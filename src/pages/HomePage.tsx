@@ -18,6 +18,7 @@ import {
   Sep,
   severityTone,
   TagPill,
+  tightLossText,
   useConfig,
   useResource,
   useStore,
@@ -508,12 +509,12 @@ const NodeCard = memo(function NodeCard({
                         <span
                           className={
                             isUnresp
-                              ? "text-rose-600 dark:text-rose-400 font-medium"
+                              ? "text-rose-600 dark:text-rose-400 font-semibold"
                               : latWarn && !noData
-                                ? severityTone(t.severity).text
+                                ? `${severityTone(t.severity).text} font-semibold`
                                 : noData
-                                  ? "text-zinc-400 dark:text-zinc-500"
-                                  : "font-medium text-zinc-900 dark:text-zinc-100"
+                                  ? "text-zinc-400 dark:text-zinc-500 font-semibold"
+                                  : "font-semibold text-zinc-900 dark:text-zinc-100"
                           }
                         >
                           {isUnresp ? "无响应" : noData ? "--" : fm.latency(t.latencyMs).text}
@@ -521,7 +522,7 @@ const NodeCard = memo(function NodeCard({
                       )}
                       {showFields.packetLoss && t.lossPct !== null && (
                         <span
-                          className={`text-[12px] font-mono ${
+                          className={`text-[12px] font-mono font-semibold ${
                             t.lossPct >= 3
                               ? "text-rose-600 dark:text-rose-400"
                               : t.lossPct > 0
@@ -529,7 +530,7 @@ const NodeCard = memo(function NodeCard({
                                 : "text-zinc-400 dark:text-zinc-500"
                           }`}
                         >
-                          {fm.loss(t.lossPct).text}
+                          {tightLossText(fm.loss(t.lossPct).text)}
                         </span>
                       )}
                     </div>
@@ -570,10 +571,10 @@ const NodeCard = memo(function NodeCard({
                     <span
                       className={
                         net.unresponsive
-                          ? "text-rose-600 dark:text-rose-400 font-medium"
+                          ? "text-rose-600 dark:text-rose-400 font-semibold"
                           : net.latencySeverity === "warn" || net.latencySeverity === "critical"
-                            ? severityTone(net.latencySeverity).text
-                            : "text-zinc-900 dark:text-zinc-100"
+                            ? `${severityTone(net.latencySeverity).text} font-semibold`
+                            : "font-semibold text-zinc-900 dark:text-zinc-100"
                       }
                     >
                       {net.unresponsive ? "无响应" : fm.latency(net.latencyMs).text}
@@ -581,15 +582,15 @@ const NodeCard = memo(function NodeCard({
                   )}
                   {showFields.packetLoss && !net.unresponsive && (
                     <span
-                      className={
+                      className={`font-semibold ${
                         (net.lossPct ?? 0) >= 3
                           ? "text-rose-600 dark:text-rose-400"
                           : (net.lossPct ?? 0) >= 1
                             ? "text-amber-600 dark:text-amber-400"
                             : "text-zinc-400 dark:text-zinc-500"
-                      }
+                      }`}
                     >
-                      丢包 {fm.loss(net.lossPct).text}
+                      丢包 {tightLossText(fm.loss(net.lossPct).text)}
                     </span>
                   )}
                 </div>
@@ -1463,7 +1464,7 @@ export function HomePage() {
                       <td data-l="网络" className={` px-2 ${rowPy} font-mono text-[12.5px] whitespace-nowrap`}>
                         {net ? (
                           net.unresponsive ? (
-                            <span className="text-rose-600 dark:text-rose-400 font-medium">无响应</span>
+                            <span className="text-rose-600 dark:text-rose-400 font-semibold">无响应</span>
                           ) : homeNetwork === "isp" && net.targets.some((t) => !isV6Target(t.name)) ? (
                             <>
                               <span className="hidden @[1280px]/main:inline-flex items-baseline gap-2.5">
@@ -1479,12 +1480,12 @@ export function HomePage() {
                                       <span
                                         className={
                                           isUnresp
-                                            ? "text-rose-600 dark:text-rose-400 font-medium"
+                                            ? "text-rose-600 dark:text-rose-400 font-semibold"
                                             : latWarn
-                                              ? severityTone(t.severity).text
+                                              ? `${severityTone(t.severity).text} font-semibold`
                                               : notConfigured
-                                                ? "text-zinc-400 dark:text-zinc-500"
-                                                : "text-zinc-900 dark:text-zinc-100"
+                                                ? "text-zinc-400 dark:text-zinc-500 font-semibold"
+                                                : "font-semibold text-zinc-900 dark:text-zinc-100"
                                         }
                                       >
                                         {notConfigured ? (
@@ -1494,7 +1495,7 @@ export function HomePage() {
                                         ) : cfg.home.fields.latency ? (
                                           t.latencyMs === null ? "--" : fm.latency(t.latencyMs).text
                                         ) : (
-                                          fm.loss(t.lossPct).text
+                                          tightLossText(fm.loss(t.lossPct).text)
                                         )}
                                       </span>
                                       {cfg.home.fields.latency &&
@@ -1502,7 +1503,7 @@ export function HomePage() {
                                         !notConfigured &&
                                         t.lossPct !== null && (
                                           <span
-                                            className={`text-[11.5px] ${
+                                            className={`text-[11.5px] font-semibold ${
                                               (t.lossPct ?? 0) >= 3
                                                 ? "text-rose-600 dark:text-rose-400"
                                                 : (t.lossPct ?? 0) > 0
@@ -1510,7 +1511,7 @@ export function HomePage() {
                                                   : "text-zinc-400 dark:text-zinc-500"
                                             }`}
                                           >
-                                            {fm.loss(t.lossPct).text}
+                                            {tightLossText(fm.loss(t.lossPct).text)}
                                           </span>
                                         )}
                                     </span>
@@ -1520,26 +1521,26 @@ export function HomePage() {
                               <span className="inline-flex @[1280px]/main:hidden items-baseline gap-1.5">
                                 {cfg.home.fields.latency && (
                                   <span
-                                    className={
+                                    className={`font-semibold ${
                                       net.latencySeverity === "warn" || net.latencySeverity === "critical"
                                         ? severityTone(net.latencySeverity).text
                                         : "text-zinc-900 dark:text-zinc-100"
-                                    }
+                                    }`}
                                   >
-                                    <NumCell value={fm.latency(net.latencyMs)} />
+                                    <NumCell value={fm.latency(net.latencyMs)} unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" />
                                   </span>
                                 )}
                                 {cfg.home.fields.packetLoss && (
                                   <span
-                                    className={
+                                    className={`font-semibold ${
                                       (net.lossPct ?? 0) >= 3 || net.lossSeverity === "critical"
                                         ? "text-rose-600 dark:text-rose-400"
                                         : (net.lossPct ?? 0) >= 1 || net.lossSeverity === "warn"
                                           ? "text-amber-600 dark:text-amber-400"
                                           : "text-zinc-400 dark:text-zinc-500"
-                                    }
+                                    }`}
                                   >
-                                    {fm.loss(net.lossPct).text}
+                                    {tightLossText(fm.loss(net.lossPct).text)}
                                   </span>
                                 )}
                               </span>
@@ -1548,26 +1549,26 @@ export function HomePage() {
                             <span className="inline-flex items-baseline gap-1.5">
                               {cfg.home.fields.latency && (
                                 <span
-                                  className={
+                                  className={`font-semibold ${
                                     net.latencySeverity === "warn" || net.latencySeverity === "critical"
                                       ? severityTone(net.latencySeverity).text
                                       : "text-zinc-900 dark:text-zinc-100"
-                                  }
+                                  }`}
                                 >
-                                  <NumCell value={fm.latency(net.latencyMs)} />
+                                  <NumCell value={fm.latency(net.latencyMs)} unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" />
                                 </span>
                               )}
                               {cfg.home.fields.packetLoss && (
                                 <span
-                                  className={
+                                  className={`font-semibold ${
                                     (net.lossPct ?? 0) >= 3 || net.lossSeverity === "critical"
                                       ? "text-rose-600 dark:text-rose-400"
                                       : (net.lossPct ?? 0) >= 1 || net.lossSeverity === "warn"
                                         ? "text-amber-600 dark:text-amber-400"
                                         : "text-zinc-400 dark:text-zinc-500"
-                                  }
+                                  }`}
                                 >
-                                  {fm.loss(net.lossPct).text}
+                                  {tightLossText(fm.loss(net.lossPct).text)}
                                 </span>
                               )}
                             </span>

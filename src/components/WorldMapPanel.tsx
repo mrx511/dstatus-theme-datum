@@ -1141,7 +1141,7 @@ export function WorldMapPanel({
         {activeHover.online}/{activeHover.total} 在线
       </span>
       {activeHover.network.latencyMs !== null && (
-        <span className="tabular-nums shrink-0 text-zinc-600 dark:text-zinc-300">
+        <span className="tabular-nums shrink-0 font-semibold text-zinc-600 dark:text-zinc-300">
           {fm.latency(activeHover.network.latencyMs).text}
         </span>
       )}

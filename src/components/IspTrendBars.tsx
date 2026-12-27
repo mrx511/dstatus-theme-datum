@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { NetworkBucket } from "../dstatus-theme";
-import { getSdk } from "../sdk";
+import { getSdk, tightLossText } from "../sdk";
 
 /**
  * 官方同源双向网络趋势柱图：
@@ -72,7 +72,7 @@ export function IspTrendBars({
               className={`flex flex-1 flex-col justify-end rounded-[1px] transition-opacity ${
                 safeHoverIdx !== null && !isHover ? "opacity-50" : "opacity-100"
               }`}
-              title={`${fm.dateTime(b.startAt, timeStyle).text} · 延迟 ${fm.latency(b.latencyMs).text} · 丢包 ${fm.loss(b.lossPct).text}`}
+              title={`${fm.dateTime(b.startAt, timeStyle).text} · 延迟 ${fm.latency(b.latencyMs).text} · 丢包 ${tightLossText(fm.loss(b.lossPct).text)}`}
             >
               <div className="flex items-end" style={{ height: halfUp }}>
                 <div
@@ -118,7 +118,7 @@ export function IspTrendBars({
                   ? "无响应"
                   : hovered.state === "no-data"
                     ? "无数据"
-                    : `${fm.latency(hovered.latencyMs).text} · 丢包 ${fm.loss(hovered.lossPct).text}`}
+                    : `${fm.latency(hovered.latencyMs).text} · 丢包 ${tightLossText(fm.loss(hovered.lossPct).text)}`}
               </span>
             </>
           ) : hint ? (

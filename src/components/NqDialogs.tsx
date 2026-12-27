@@ -15,6 +15,7 @@ import {
   getSdk,
   RegionIcon,
   severityTone,
+  tightLossText,
   useConfig,
   useResource,
   useStore
@@ -550,14 +551,14 @@ export function NqCompareModal({
                                             <span
                                               className={
                                                 isWinner
-                                                  ? "font-medium text-emerald-600 dark:text-emerald-400"
-                                                  : "font-medium text-zinc-800 dark:text-zinc-200"
+                                                  ? "font-semibold text-emerald-600 dark:text-emerald-400"
+                                                  : "font-semibold text-zinc-800 dark:text-zinc-200"
                                               }
                                             >
                                               {fm.latency(r.latencyMs).text}
                                             </span>
-                                            <span className={`text-[11.5px] ${lossTextClass(r.lossPct)}`}>
-                                              {fm.loss(r.lossPct).text}
+                                            <span className={`text-[11.5px] font-semibold ${lossTextClass(r.lossPct)}`}>
+                                              {tightLossText(fm.loss(r.lossPct).text)}
                                             </span>
                                             {isWinner && (
                                               <span className="rounded bg-emerald-500/15 px-1 text-[11px] font-sans font-medium text-emerald-600 dark:text-emerald-400">
@@ -838,7 +839,7 @@ export function NqTargetModal({
                   <span>
                     中位丢包{" "}
                     <strong className={`font-semibold ${lossTextClass(targetData.median.lossPct)}`}>
-                      {fm.loss(targetData.median.lossPct).text}
+                      {tightLossText(fm.loss(targetData.median.lossPct).text)}
                     </strong>
                   </span>
                   <span>
@@ -981,7 +982,7 @@ export function NqTargetModal({
                             </td>
                             <td className="px-2 py-2 font-mono">
                               <span
-                                className={`font-medium ${latencyTextClass(
+                                className={`font-semibold ${latencyTextClass(
                                   item.reading.latencySeverity,
                                   isUnresp
                                 )}`}
@@ -989,8 +990,8 @@ export function NqTargetModal({
                                 {isUnresp ? "无响应" : fm.latency(item.reading.latencyMs).text}
                               </span>
                             </td>
-                            <td className={`px-2 py-2 font-mono ${lossTextClass(item.reading.lossPct)}`}>
-                              {isUnresp ? "100 %" : fm.loss(item.reading.lossPct).text}
+                            <td className={`px-2 py-2 font-mono font-semibold ${lossTextClass(item.reading.lossPct)}`}>
+                              {isUnresp ? "100%" : tightLossText(fm.loss(item.reading.lossPct).text)}
                             </td>
                             <td className="px-2 py-2 font-mono text-zinc-500 dark:text-zinc-400">
                               {isUnresp ? "--" : fm.latency(item.reading.jitterMs).text}
@@ -1587,7 +1588,7 @@ export function NqNodeDrawer({
                       min={0}
                       max={lossModel.maxPct}
                       height={120}
-                      formatValue={(v) => fm.loss(v).text}
+                      formatValue={(v) => tightLossText(fm.loss(v).text)}
                     />
                   </div>
                 ) : (
@@ -1598,8 +1599,8 @@ export function NqNodeDrawer({
                     </span>
                     <span className="tabular-nums text-[12.5px] text-zinc-400">
                       {lossModel.peakVal > 0
-                        ? `峰值 ${lossModel.peakVal} % · 链路稳定`
-                        : "所选范围 0 % · 链路稳定"}
+                        ? `峰值 ${lossModel.peakVal}% · 链路稳定`
+                        : "所选范围 0% · 链路稳定"}
                     </span>
                   </div>
                 ))}
@@ -1628,7 +1629,7 @@ export function NqNodeDrawer({
                             {inc.kind === "unresponsive"
                               ? "无响应"
                               : inc.kind === "loss"
-                                ? `最高丢包 ${fm.loss(inc.worstLossPct).text}`
+                                ? `最高丢包 ${tightLossText(fm.loss(inc.worstLossPct).text)}`
                                 : `延迟突增 ${fm.latency(inc.maxLatencyMs).text}`}
                           </span>
                         </span>
@@ -1701,7 +1702,7 @@ export function NqNodeDrawer({
                             />
                           </td>
                           <td
-                            className={`px-2 py-2 font-medium ${latencyTextClass(
+                            className={`px-2 py-2 font-semibold ${latencyTextClass(
                               r.latencySeverity,
                               isUnresp
                             )}`}
@@ -1711,8 +1712,8 @@ export function NqNodeDrawer({
                           <td className="px-2 py-2 text-zinc-500 dark:text-zinc-400">
                             {isUnresp ? "--" : fm.latency(r.jitterMs).text}
                           </td>
-                          <td className={`px-2 py-2 ${lossTextClass(r.lossPct)}`}>
-                            {isUnresp ? "100 %" : fm.loss(r.lossPct).text}
+                          <td className={`px-2 py-2 font-semibold ${lossTextClass(r.lossPct)}`}>
+                            {isUnresp ? "100%" : tightLossText(fm.loss(r.lossPct).text)}
                           </td>
                           <td
                             className="py-2 pl-2 pr-3.5 text-right font-sans"

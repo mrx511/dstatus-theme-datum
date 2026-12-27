@@ -421,7 +421,7 @@ function ServiceDetailView({ serviceKey }: { serviceKey: string }) {
             <div>
               <span className="ds-label">平均响应时间</span>
               <div className="mt-1 text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-                <NumCell value={fm.latency(d.summary.latencyMs)} align="left" />
+                <NumCell value={fm.latency(d.summary.latencyMs)} align="left" unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" />
               </div>
             </div>
             <div>
@@ -741,13 +741,14 @@ export function ServiceStatusPage({ serviceKey }: { serviceKey?: string }) {
                         当前{" "}
                         <NumCell
                           value={fm.latency(svc.latencyMs)}
-                          className="font-medium text-zinc-900 dark:text-zinc-100"
+                          className="font-semibold text-zinc-900 dark:text-zinc-100"
+                          unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]"
                         />
                       </span>
                     )}
                     {svc.avgLatency90d !== null && svc.avgLatency90d !== undefined && (
                       <span className="hidden sm:inline text-zinc-500 dark:text-zinc-400">
-                        90 天均 <NumCell value={fm.latency(svc.avgLatency90d)} />
+                        90 天均 <NumCell value={fm.latency(svc.avgLatency90d)} className="font-semibold" unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" />
                       </span>
                     )}
                     {lowCoverage ? (

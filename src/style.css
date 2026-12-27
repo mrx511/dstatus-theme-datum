@@ -414,8 +414,8 @@ html[data-datum-effects="full"] .dw-root { backdrop-filter: blur(8px) saturate(1
 .dw-table tbody tr:hover td { background: rgb(var(--datum-grid-ink) / 0.07); }
 .dw-table tr.dw-offline td { color: var(--datum-faint); }
 .dw-table tr.dw-highlight td { background: rgb(var(--datum-grid-ink) / 0.16) !important; }
-.dw-num-warn { color: var(--color-amber-500); font-weight: 700; }
-.dw-num-alert { color: var(--color-rose-500); font-weight: 700; }
+.dw-num-warn { color: var(--color-amber-500); font-weight: 600; }
+.dw-num-alert { color: var(--color-rose-500); font-weight: 600; }
 .dw-zone { border: 1.5px solid var(--datum-ink); margin-top: 12px; background: color-mix(in srgb, var(--datum-paper) 55%, transparent); }
 .dw-device {
   border: 1.2px solid var(--datum-ink); padding: 7px 10px; display: flex; align-items: center; gap: 8px;

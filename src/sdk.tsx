@@ -16,6 +16,11 @@ export function getSdk(): DStatusTheme {
   return window.DStatusTheme;
 }
 
+/** 丢包率百分号紧贴数字：SDK 文本为「0 %」，展示统一收紧为「0%」 */
+export function tightLossText(text: string): string {
+  return text.replace(/\s+%/g, "%");
+}
+
 const EMPTY_RESOURCE: Resource<never> = {
   data: null,
   availability: "unsupported",
@@ -241,12 +246,14 @@ export function Sep({ bare = false, className = "" }: { bare?: boolean; classNam
 export function NumCell({
   value,
   className = "",
-  unitClassName = "text-zinc-500 dark:text-zinc-400 text-[0.85em]",
+  unitClassName = "font-medium text-zinc-500 dark:text-zinc-400 text-[0.85em]",
+  unitGapClassName = "ml-[0.2em]",
   align = "right"
 }: {
   value: Formatted;
   className?: string;
   unitClassName?: string;
+  unitGapClassName?: string;
   align?: "left" | "right";
 }) {
   if (align === "left") {
@@ -257,7 +264,7 @@ export function NumCell({
       >
         <span>{value.num}</span>
         {value.unit && (
-          <span className={`ml-[0.2em] font-medium ${unitClassName}`}>{value.unit}</span>
+          <span className={`${unitGapClassName} ${unitClassName}`}>{value.unit}</span>
         )}
       </span>
     );

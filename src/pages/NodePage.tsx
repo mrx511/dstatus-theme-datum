@@ -23,6 +23,7 @@ import {
   Sep,
   severityTone,
   TagPill,
+  tightLossText,
   useConfig,
   useOptionalResource,
   useResource,
@@ -366,12 +367,12 @@ function OverviewTab({
                 isp.lossSeverity === "critical" ||
                 (isp.lossPct ?? 0) >= 1;
               const latCls = isp.unresponsive
-                ? "text-rose-600 dark:text-rose-400 font-medium"
+                ? "text-rose-600 dark:text-rose-400 font-semibold"
                 : latWarn
-                  ? `${severityTone(isp.latencySeverity).text} font-medium`
+                  ? `${severityTone(isp.latencySeverity).text} font-semibold`
                   : notConfigured
-                    ? "text-zinc-400 dark:text-zinc-500"
-                    : "text-zinc-900 dark:text-zinc-100 font-medium";
+                    ? "text-zinc-400 dark:text-zinc-500 font-semibold"
+                    : "text-zinc-900 dark:text-zinc-100 font-semibold";
               return (
                 <span key={isp.code} className="inline-flex items-center gap-1.5 tabular-nums">
                   <span className="text-zinc-500 dark:text-zinc-400">{isp.isp}</span>
@@ -395,7 +396,7 @@ function OverviewTab({
                     typeof isp.lossPct === "number" &&
                     isp.lossPct > 0 && (
                       <span
-                        className={`font-mono text-[12.5px] ${
+                        className={`font-mono text-[12.5px] font-semibold ${
                           isp.lossPct >= 3 || isp.lossSeverity === "critical"
                             ? "text-rose-600 dark:text-rose-400"
                             : lossWarn
@@ -403,7 +404,7 @@ function OverviewTab({
                               : "text-zinc-400 dark:text-zinc-500"
                         }`}
                       >
-                        丢包 {fm.loss(isp.lossPct).text}
+                        丢包 {tightLossText(fm.loss(isp.lossPct).text)}
                       </span>
                     )}
                   {settings.showSparklines && !notConfigured && isp.trend24h.length > 0 && (
@@ -1065,7 +1066,7 @@ function NodeNetworkTab({
 
   const formatAnomalyValue = (kind: "max-latency" | "max-loss" | "consecutive-failure", val: number) => {
     if (kind === "max-latency") return fm.latency(val).text;
-    if (kind === "max-loss") return fm.loss(val).text;
+    if (kind === "max-loss") return tightLossText(fm.loss(val).text);
     return `${fm.count(val).text} 次`;
   };
 
@@ -1212,7 +1213,7 @@ function NodeNetworkTab({
               <div className="ds-surface rounded-xl border p-3">
                 <span className="ds-label">平均延迟</span>
                 <div className="mt-1 text-lg font-semibold">
-                  <NumCell value={fm.latency(data.summary.latencyMs)} align="left" />
+                  <NumCell value={fm.latency(data.summary.latencyMs)} align="left" unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" />
                 </div>
               </div>
               <div className="ds-surface rounded-xl border p-3">
@@ -1222,7 +1223,7 @@ function NodeNetworkTab({
                     {fm.count(data.summary.percentiles.count).text} 样本
                   </span>
                 </div>
-                <div className="mt-1.5 font-mono text-xs font-medium text-zinc-800 dark:text-zinc-200 tabular-nums">
+                <div className="mt-1.5 font-mono text-xs font-semibold text-zinc-800 dark:text-zinc-200 tabular-nums">
                   {fm.latency(data.summary.percentiles.p50).text} /{" "}
                   {fm.latency(data.summary.percentiles.p95).text} /{" "}
                   {fm.latency(data.summary.percentiles.p99).text}
@@ -1245,7 +1246,7 @@ function NodeNetworkTab({
                         : ""
                   }`}
                 >
-                  <NumCell value={fm.loss(data.summary.lossPct)} align="left" />
+                  <NumCell value={fm.loss(data.summary.lossPct)} align="left" unitClassName="font-semibold text-zinc-500 dark:text-zinc-400 text-[0.85em]" unitGapClassName="ml-0" />
                 </div>
               </div>
               <div className="ds-surface rounded-xl border p-3">
@@ -1408,28 +1409,28 @@ function NodeNetworkTab({
                           <span className="font-sans font-medium text-rose-600 dark:text-rose-400">
                             无响应
                           </span>
-                          <span className="text-rose-600 dark:text-rose-400">
-                            丢包 {fm.loss(item.summary.lossPct).text}
+                          <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                            丢包 {tightLossText(fm.loss(item.summary.lossPct).text)}
                           </span>
                         </>
                       ) : item.state === "no-data" ? (
                         <span className="font-sans text-zinc-400 dark:text-zinc-500">无数据</span>
                       ) : (
                         <>
-                          <span>均 {fm.latency(item.summary.latencyMs).text}</span>
+                          <span>均 <span className="font-semibold">{fm.latency(item.summary.latencyMs).text}</span></span>
                           <span>抖动 {fm.latency(item.summary.jitterMs).text}</span>
                           <span
                             className={
                               lossCrit
-                                ? "text-rose-600 dark:text-rose-400 font-medium"
+                                ? "text-rose-600 dark:text-rose-400 font-semibold"
                                 : lossWarn
-                                  ? "text-amber-600 dark:text-amber-400 font-medium"
-                                  : ""
+                                  ? "text-amber-600 dark:text-amber-400 font-semibold"
+                                  : "font-semibold"
                             }
                           >
-                            丢包 {fm.loss(item.summary.lossPct).text}
+                            丢包 {tightLossText(fm.loss(item.summary.lossPct).text)}
                           </span>
-                          <span>P95 {fm.latency(item.summary.percentiles.p95).text}</span>
+                          <span>P95 <span className="font-semibold">{fm.latency(item.summary.percentiles.p95).text}</span></span>
                         </>
                       )}
                     </div>
