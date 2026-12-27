@@ -12,12 +12,15 @@ export function IspTrendBars({
   buckets,
   height = 28,
   showTooltip = true,
-  hint = ""
+  hint = "",
+  normalize = false
 }: {
   buckets: NetworkBucket[];
   height?: number;
   showTooltip?: boolean;
   hint?: string;
+  /** 逐目标小柱图：按本目标 24h 最大延迟归一化，低延迟线路柱子也看得见 */
+  normalize?: boolean;
 }) {
   const fm = getSdk().format;
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -25,7 +28,7 @@ export function IspTrendBars({
 
   const maxLat = buckets.reduce(
     (m, b) => (typeof b.latencyMs === "number" && b.latencyMs > m ? b.latencyMs : m),
-    80
+    normalize ? 30 : 80
   );
   const halfUp = Math.round(height * 0.64);
   const halfDown = height - halfUp - 1;
@@ -54,7 +57,10 @@ export function IspTrendBars({
         {buckets.map((b, idx) => {
           const upRatio =
             b.state === "measured" && b.latencyMs !== null
-              ? Math.max(0.14, Math.min(1, b.latencyMs / Math.max(40, maxLat)))
+              ? Math.max(
+                  normalize ? 0.22 : 0.14,
+                  Math.min(1, b.latencyMs / (normalize ? maxLat : Math.max(40, maxLat)))
+                )
               : b.state === "no-data"
                 ? 0.08
                 : 0;

@@ -1,6 +1,8 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ExpiryFilter,
+  NetworkBucket,
+  NetworkQualityLine,
   NetworkView,
   NodeView,
   SortKey
@@ -47,6 +49,60 @@ function shortTargetName(name: string): string {
   return name.replace(/^山东/, "").replace(/\s*IPv6/i, "v6").replace("教育网", "教育");
 }
 
+/**
+ * 逐目标 24h 曲线（networkQuality.series）聚合为 24 个柱桶：
+ * 每桶延迟取成功样本均值、丢包取样本均值；全失败为无响应、无样本为无数据。
+ */
+function lineToBuckets(line: NetworkQualityLine, t: number[]): NetworkBucket[] {
+  const n = line.latencyMs.length;
+  if (!n || !t.length) return [];
+  const buckets: NetworkBucket[] = [];
+  const per = n / 24;
+  for (let i = 0; i < 24; i++) {
+    const from = Math.floor(i * per);
+    const to = Math.max(from + 1, Math.floor((i + 1) * per));
+    let latSum = 0;
+    let latCount = 0;
+    let lossSum = 0;
+    let lossCount = 0;
+    for (let j = from; j < Math.min(to, n); j++) {
+      const lat = line.latencyMs[j];
+      if (typeof lat === "number") {
+        latSum += lat;
+        latCount++;
+      }
+      const loss = line.lossPct[j];
+      if (typeof loss === "number") {
+        lossSum += loss;
+        lossCount++;
+      }
+    }
+    const startAt = Math.floor((t[Math.min(from, t.length - 1)] ?? 0) / 1000);
+    const endAt = Math.floor((t[Math.min(to - 1, t.length - 1)] ?? 0) / 1000);
+    const latencyMs = latCount ? latSum / latCount : null;
+    const lossPct = lossCount ? lossSum / lossCount : null;
+    buckets.push({
+      startAt,
+      endAt,
+      latencyMs,
+      lossPct,
+      state:
+        latencyMs !== null
+          ? "measured"
+          : lossPct !== null && lossPct >= 100
+            ? "unresponsive"
+            : "no-data",
+      severity:
+        lossPct !== null && lossPct >= 5
+          ? "critical"
+          : lossPct !== null && lossPct >= 1
+            ? "warn"
+            : "ok"
+    });
+  }
+  return buckets;
+}
+
 const NodeCard = memo(function NodeCard({
   node,
   net,
@@ -71,6 +127,41 @@ const NodeCard = memo(function NodeCard({
   const homeNetwork = useStore(ds.preferences.homeNetwork);
   const homeMemory = useStore(ds.preferences.homeMemory);
   const [tagsExpanded, setTagsExpanded] = useState(false);
+  // 逐线路柱图数据：逐目标 24h 曲线（SDK 批量去重，只订阅已展示卡片）
+  const seriesStore = useMemo(
+    () => ds.networkQuality.series(node.sid, "24h"),
+    [ds, node.sid]
+  );
+  const seriesRes = useResource(seriesStore);
+  // SDK 快照可能原地更新（引用不变），手动订阅强制重渲染柱图
+  const [seriesTick, setSeriesTick] = useState(0);
+  useEffect(
+    () => seriesStore.subscribe(() => setSeriesTick((v) => v + 1)),
+    [seriesStore]
+  );
+  // net.targets 的 ID 与 series 的 targetId 不同命名空间，按名称经 board 目录映射
+  const boardStore = useMemo(() => ds.networkQuality.board("24h"), [ds]);
+  const boardRes = useResource(boardStore);
+  const [boardTick, setBoardTick] = useState(0);
+  useEffect(
+    () => boardStore.subscribe(() => setBoardTick((v) => v + 1)),
+    [boardStore]
+  );
+  const bucketsByTarget = useMemo(() => {
+    const map = new Map<string, NetworkBucket[]>();
+    const data = seriesStore.get().data ?? seriesRes.data;
+    const catalog = boardStore.get().data?.targets ?? boardRes.data?.targets ?? [];
+    const idByName = new Map(catalog.map((c) => [c.name, c.id]));
+    if (data && net) {
+      const byId = new Map(data.lines.map((l) => [l.targetId, l]));
+      for (const t of net.targets) {
+        const line = byId.get(idByName.get(t.name) ?? "");
+        if (line) map.set(t.targetId, lineToBuckets(line, data.t));
+      }
+    }
+    return map;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seriesRes.data, seriesTick, boardRes.data, boardTick, net]);
 
   const tone = severityTone(node.health.level);
   const canDetail = node.detailAvailability === "ok" && cfg.pages.includes("node");
@@ -396,7 +487,7 @@ const NodeCard = memo(function NodeCard({
       {cfg.home.networkHasTargets && net && (showFields.latency || showFields.packetLoss) && (
         <div className="border-t border-zinc-100 dark:border-zinc-800/75 pt-2.5">
           {homeNetwork === "isp" && net.targets.length > 0 ? (
-            <div className="grid grid-cols-3 gap-x-1 gap-y-2 min-[480px]:grid-cols-6">
+            <div className="grid grid-cols-3 gap-x-2 gap-y-2.5">
               {sortTargets(net.targets).map((t) => {
                 const isUnresp = t.latencyMs === null && (t.lossPct ?? 0) >= 100;
                 const noData = !isUnresp && t.latencyMs === null;
@@ -434,6 +525,23 @@ const NodeCard = memo(function NodeCard({
                         </span>
                       )}
                     </div>
+                    {settings.showSparklines && (
+                      <div className="mt-1.5" style={{ height: 22 }}>
+                        {bucketsByTarget.has(t.targetId) ? (
+                          <IspTrendBars
+                            buckets={bucketsByTarget.get(t.targetId) ?? []}
+                            height={22}
+                            showTooltip={false}
+                            normalize
+                          />
+                        ) : (
+                          <div
+                            className="h-full w-full rounded-[2px] bg-zinc-100/70 dark:bg-zinc-800/50"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
