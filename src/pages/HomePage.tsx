@@ -25,6 +25,7 @@ import { HomeDashboard } from "../components/HomeDashboard";
 import { IspTrendBars } from "../components/IspTrendBars";
 import { DrawingView } from "../components/DrawingView";
 import { CompareView } from "../components/CompareView";
+import { sortTargets } from "../targetOrder";
 
 const EXPIRY_OPTIONS: Array<{ id: ExpiryFilter; label: string }> = [
   { id: "all", label: "全部到期" },
@@ -40,28 +41,6 @@ const HEALTH_FILTERS: Array<{ id: NodeView["health"]["level"]; label: string }> 
   { id: "critical", label: "严重" },
   { id: "offline", label: "离线" }
 ];
-
-/** 逐线路目标排序：Home → 电信 → 联通 → 移动 → 教育网 → 其他，同组 v4 在 v6 前；未知目标保持后端顺序垫后。 */
-function sortTargets<T extends { name: string }>(targets: T[]): T[] {
-  const rank = (name: string) => {
-    const base = /home/i.test(name)
-      ? 0
-      : name.includes("电信")
-        ? 1
-        : name.includes("联通")
-          ? 2
-          : name.includes("移动")
-            ? 3
-            : name.includes("教育")
-              ? 4
-              : 5;
-    return base * 2 + (/v6|ipv6/i.test(name) ? 1 : 0);
-  };
-  return targets
-    .map((t, i) => ({ t, i }))
-    .sort((a, b) => rank(a.t.name) - rank(b.t.name) || a.i - b.i)
-    .map(({ t }) => t);
-}
 
 /** 窄列短名：去地区前缀、IPv6 缩写为 v6、教育网缩为教育，完整名放 title。 */
 function shortTargetName(name: string): string {

@@ -21,6 +21,7 @@ import {
 } from "../sdk";
 import { InteractiveChart } from "./InteractiveChart";
 import { IpqPanel } from "./IpqReport";
+import { sortByTargetName } from "../targetOrder";
 
 type ResourceHandle<T> = Resource<T> & { refresh: () => Promise<Resource<T>> };
 
@@ -1189,7 +1190,8 @@ export function NqNodeDrawer({
       : null);
   const isSeriesLoading = seriesRes.phase === "loading" && Boolean(series);
 
-  // 按官方 targets 目录顺序排列逐线路明细，不遗漏未入目录的读数
+  // 按固定目标顺序（Home → 电信 → 教育网 → 联通v6 → 电信v6 → 教育网v6，未知垫后）
+  // 排列逐线路明细，不遗漏未入目录的读数
   const orderedTargetEntries = useMemo(() => {
     const seen = new Set<string>();
     const list: Array<[string, NetworkQualityReading]> = [];
@@ -1203,8 +1205,8 @@ export function NqNodeDrawer({
     for (const [tid, r] of Object.entries(node.readings)) {
       if (!seen.has(tid)) list.push([tid, r]);
     }
-    return list;
-  }, [targets, node.readings]);
+    return sortByTargetName(list, ([tid]) => targetById.get(tid)?.name || tid);
+  }, [targets, node.readings, targetById]);
 
   const labels = useMemo(
     () =>
@@ -1228,11 +1230,13 @@ export function NqNodeDrawer({
         ? [{ id: line.targetId, label: targetById.get(line.targetId)?.name || line.targetId, line }]
         : [];
     }
-    return series.lines.slice(0, cap).map((line) => ({
-      id: line.targetId,
-      label: targetById.get(line.targetId)?.name || line.targetId,
-      line
-    }));
+    return sortByTargetName(series.lines, (line) => targetById.get(line.targetId)?.name || line.targetId)
+      .slice(0, cap)
+      .map((line) => ({
+        id: line.targetId,
+        label: targetById.get(line.targetId)?.name || line.targetId,
+        line
+      }));
   }, [series, solo, cfg.networkQuality.maxCurves, targetById]);
 
   // 智能丢包与首包重传：低于 1% 的轻微背景毛刺收成一行平静确认（仍显示真实峰值），出现真实波动才展开自适应纵轴图

@@ -33,6 +33,7 @@ import { InteractiveChart, type ChartSeries } from "../components/InteractiveCha
 import { IspTrendBars } from "../components/IspTrendBars";
 import { NodeSwitcher } from "../components/NodeSwitcher";
 import { IpqPanel } from "../components/IpqReport";
+import { sortByTargetName, sortTargets } from "../targetOrder";
 
 const HISTORY_RANGES: HistoryRange[] = ["10min", "1h", "24h", "7d", "30d", "60d"];
 const DISK_RANGES: Array<{ id: DiskHistoryRange; label: string }> = [
@@ -965,12 +966,14 @@ function NodeNetworkTab({
   const histRes = useResource(historyStore);
   const catalogHistRes = useOptionalResource(catalogHistStore);
 
-  const targets = targetsRes.data ?? [];
+  const targets = sortTargets(targetsRes.data ?? []);
   const data = histRes.data;
-  const cardTargets =
+  const cardTargets = sortByTargetName(
     compareIds.length >= 1
       ? (catalogHistRes?.data?.targets ?? data?.targets ?? [])
-      : (data?.targets ?? []);
+      : (data?.targets ?? []),
+    (item) => item.target.name
+  );
 
   const targetNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -1037,7 +1040,11 @@ function NodeNetworkTab({
       }
       return out;
     }
-    return data.targets.slice(0, 6).map((t, idx) => ({
+    // 图例按固定目标顺序；「按问题排序」模式保留后端的问题排序
+    const ordered = worstOnly
+      ? data.targets
+      : sortByTargetName(data.targets, (t) => t.target.name);
+    return ordered.slice(0, 6).map((t, idx) => ({
       id: t.target.id,
       label: t.target.name,
       values: t.latencyMs,
