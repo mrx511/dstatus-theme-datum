@@ -541,7 +541,6 @@ const NodeCard = memo(function NodeCard({
                             buckets={bucketsByTarget.get(t.targetId) ?? []}
                             height={22}
                             showTooltip={false}
-                            normalize
                           />
                         ) : (
                           <div

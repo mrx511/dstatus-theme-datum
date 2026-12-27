@@ -5,6 +5,9 @@ import { getSdk } from "../sdk";
 /**
  * 官方同源双向网络趋势柱图：
  * - 基线以上：延迟高度（健康态用克制翡翠绿体现线路健康度，告警/严重/无响应分别呈琥珀/玫红，无数据为淡灰）
+ * - 统一量程：柱高比例 = sqrt(延迟ms / 300)，封顶 1，最小可见高度 0.14；
+ *   所有目标、综合模式与详情共用同一量程，柱高可横向比较
+ *   （12ms≈20%、33ms≈33%、55ms≈43%、268ms≈94%）
  * - 基线以下：丢包占比（琥珀/红提示）
  * - 固定高度读数行：idle 与 hover 严格同高，零布局跳动
  */
@@ -12,24 +15,17 @@ export function IspTrendBars({
   buckets,
   height = 28,
   showTooltip = true,
-  hint = "",
-  normalize = false
+  hint = ""
 }: {
   buckets: NetworkBucket[];
   height?: number;
   showTooltip?: boolean;
   hint?: string;
-  /** 逐目标小柱图：按本目标 24h 最大延迟归一化，低延迟线路柱子也看得见 */
-  normalize?: boolean;
 }) {
   const fm = getSdk().format;
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   if (!buckets || !buckets.length) return null;
 
-  const maxLat = buckets.reduce(
-    (m, b) => (typeof b.latencyMs === "number" && b.latencyMs > m ? b.latencyMs : m),
-    normalize ? 30 : 80
-  );
   const halfUp = Math.round(height * 0.64);
   const halfDown = height - halfUp - 1;
   const safeHoverIdx = hoverIdx !== null && hoverIdx < buckets.length ? hoverIdx : null;
@@ -57,10 +53,7 @@ export function IspTrendBars({
         {buckets.map((b, idx) => {
           const upRatio =
             b.state === "measured" && b.latencyMs !== null
-              ? Math.max(
-                  normalize ? 0.22 : 0.14,
-                  Math.min(1, b.latencyMs / (normalize ? maxLat : Math.max(40, maxLat)))
-                )
+              ? Math.max(0.14, Math.min(1, Math.sqrt(b.latencyMs / 300)))
               : b.state === "no-data"
                 ? 0.08
                 : 0;
