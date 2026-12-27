@@ -1,7 +1,6 @@
 import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ExpiryFilter,
-  IspRouteTier,
   NetworkView,
   NodeView,
   SortKey
@@ -42,17 +41,31 @@ const HEALTH_FILTERS: Array<{ id: NodeView["health"]["level"]; label: string }> 
   { id: "offline", label: "离线" }
 ];
 
-function routeTierClass(tier: IspRouteTier): string {
-  switch (tier) {
-    case "premium":
-      return "text-emerald-600 dark:text-emerald-400";
-    case "optimized":
-      return "text-zinc-600 dark:text-zinc-300";
-    case "weak":
-      return "text-amber-600 dark:text-amber-400";
-    default:
-      return "text-zinc-400 dark:text-zinc-500";
-  }
+/** 逐线路目标排序：Home → 电信 → 联通 → 移动 → 教育网 → 其他，同组 v4 在 v6 前；未知目标保持后端顺序垫后。 */
+function sortTargets<T extends { name: string }>(targets: T[]): T[] {
+  const rank = (name: string) => {
+    const base = /home/i.test(name)
+      ? 0
+      : name.includes("电信")
+        ? 1
+        : name.includes("联通")
+          ? 2
+          : name.includes("移动")
+            ? 3
+            : name.includes("教育")
+              ? 4
+              : 5;
+    return base * 2 + (/v6|ipv6/i.test(name) ? 1 : 0);
+  };
+  return targets
+    .map((t, i) => ({ t, i }))
+    .sort((a, b) => rank(a.t.name) - rank(b.t.name) || a.i - b.i)
+    .map(({ t }) => t);
+}
+
+/** 窄列短名：去地区前缀、IPv6 缩写为 v6、教育网缩为教育，完整名放 title。 */
+function shortTargetName(name: string): string {
+  return name.replace(/^山东/, "").replace(/\s*IPv6/i, "v6").replace("教育网", "教育");
 }
 
 const NodeCard = memo(function NodeCard({
@@ -83,7 +96,6 @@ const NodeCard = memo(function NodeCard({
   const tone = severityTone(node.health.level);
   const canDetail = node.detailAvailability === "ok" && cfg.pages.includes("node");
   const href = canDetail ? ds.router.href("node", { sid: node.sid }) : undefined;
-  const showRoutes = cfg.home.ispRouteEnabled !== false && settings.showIspRoutes;
   const showFields = cfg.home.fields;
 
   const fullestPct = node.fullestDisk?.percent ?? node.disk?.usage ?? null;
@@ -401,75 +413,48 @@ const NodeCard = memo(function NodeCard({
         </div>
       </div>
 
-      {/* 首页网络情况区：去内嵌方框，用竖向细线三分三网，健康值保持中性、仅劣化或丢包亮色 */}
+      {/* 首页网络情况区：逐线路一排展示全部监测目标（桌面 6 列，窄屏 3 列两行），健康值中性、劣化或丢包才亮色 */}
       {cfg.home.networkHasTargets && net && (showFields.latency || showFields.packetLoss) && (
         <div className="border-t border-zinc-100 dark:border-zinc-800/75 pt-2.5">
-          {homeNetwork === "isp" && net.isps.length > 0 ? (
-            <div className="grid grid-cols-3 divide-x divide-zinc-100 dark:divide-zinc-800/75">
-              {net.isps.map((isp) => {
-                const notConfigured =
-                  isp.targetCount === 0 &&
-                  isp.state !== "loading" &&
-                  isp.state !== "refresh-failed";
-                const isUnresp = !notConfigured && isp.unresponsive === true;
-                const latWarn =
-                  !notConfigured &&
-                  !isUnresp &&
-                  (isp.latencySeverity === "warn" || isp.latencySeverity === "critical");
+          {homeNetwork === "isp" && net.targets.length > 0 ? (
+            <div className="grid grid-cols-3 gap-x-1 gap-y-2 min-[480px]:grid-cols-6">
+              {sortTargets(net.targets).map((t) => {
+                const isUnresp = t.latencyMs === null && (t.lossPct ?? 0) >= 100;
+                const noData = !isUnresp && t.latencyMs === null;
+                const latWarn = t.severity === "warn" || t.severity === "critical";
                 return (
-                  <div key={isp.code} className="px-2 first:pl-0 last:pr-0">
-                    <div className="flex items-center justify-between gap-1 text-[11.5px]">
-                      <span className="text-zinc-500 dark:text-zinc-400">{isp.isp}</span>
-                      {showRoutes && isp.route && (
-                        <span
-                          className={`truncate font-medium ${routeTierClass(isp.route.tier)}`}
-                          title={isp.route.label}
-                        >
-                          {isp.route.short || isp.route.label}
-                        </span>
-                      )}
+                  <div key={t.targetId} className="min-w-0 px-0.5" title={t.name}>
+                    <div className="truncate text-[11.5px] font-medium text-zinc-600 dark:text-zinc-300">
+                      {shortTargetName(t.name)}
                     </div>
-                    <div className="mt-0.5 flex items-baseline justify-between gap-1 text-[12.5px]">
+                    <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1 text-[12.5px] tabular-nums">
                       {showFields.latency && (
                         <span
                           className={
                             isUnresp
                               ? "text-rose-600 dark:text-rose-400 font-medium"
-                              : latWarn
-                                ? severityTone(isp.latencySeverity).text
-                                : notConfigured
+                              : latWarn && !noData
+                                ? severityTone(t.severity).text
+                                : noData
                                   ? "text-zinc-400 dark:text-zinc-500"
-                                  : "text-zinc-900 dark:text-zinc-100"
+                                  : "font-medium text-zinc-900 dark:text-zinc-100"
                           }
                         >
-                          {notConfigured ? (
-                            "未配置"
-                          ) : isUnresp ? (
-                            "无响应"
-                          ) : (
-                            <NumCell value={fm.latency(isp.latencyMs)} align="left" className="font-medium" />
-                          )}
+                          {isUnresp ? "无响应" : noData ? "--" : fm.latency(t.latencyMs).text}
                         </span>
                       )}
-                      {showFields.packetLoss && !notConfigured && !isUnresp && isp.lossPct !== null && (
+                      {showFields.packetLoss && !isUnresp && t.lossPct !== null && t.lossPct >= 1 && (
                         <span
-                          className={`text-[11.5px] font-mono ${
-                            isp.lossPct >= 3
+                          className={`text-[11px] font-mono ${
+                            t.lossPct >= 3
                               ? "text-rose-600 dark:text-rose-400"
-                              : isp.lossPct >= 1
-                                ? "text-amber-600 dark:text-amber-400"
-                                : "text-zinc-400 dark:text-zinc-500"
+                              : "text-amber-600 dark:text-amber-400"
                           }`}
                         >
-                          {fm.loss(isp.lossPct).text}
+                          {fm.loss(t.lossPct).text}
                         </span>
                       )}
                     </div>
-                    {settings.showSparklines && isp.trend24h.length > 0 && (
-                      <div className="mt-1">
-                        <IspTrendBars buckets={isp.trend24h} height={16} showTooltip={false} />
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -966,7 +951,7 @@ export function HomePage() {
                       : "text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
                   }`}
                 >
-                  三网
+                  逐线路
                 </button>
                 <button
                   type="button"
@@ -1382,30 +1367,24 @@ export function HomePage() {
                         {net ? (
                           net.unresponsive ? (
                             <span className="text-rose-600 dark:text-rose-400 font-medium">无响应</span>
-                          ) : homeNetwork === "isp" && net.isps.length > 0 ? (
+                          ) : homeNetwork === "isp" && net.targets.length > 0 ? (
                             <>
                               <span className="hidden @[1280px]/main:inline-flex items-baseline gap-2.5">
-                                {net.isps.map((isp) => {
-                                  const notConfigured =
-                                    isp.targetCount === 0 &&
-                                    isp.state !== "loading" &&
-                                    isp.state !== "refresh-failed";
-                                  const isUnresp = !notConfigured && isp.unresponsive === true;
-                                  const latWarn =
-                                    !notConfigured &&
-                                    !isUnresp &&
-                                    (isp.latencySeverity === "warn" || isp.latencySeverity === "critical");
+                                {sortTargets(net.targets).map((t) => {
+                                  const notConfigured = false;
+                                  const isUnresp = t.latencyMs === null && (t.lossPct ?? 0) >= 100;
+                                  const latWarn = t.severity === "warn" || t.severity === "critical";
                                   return (
-                                    <span key={isp.code} className="inline-flex items-baseline gap-1">
+                                    <span key={t.targetId} title={t.name} className="inline-flex items-baseline gap-1">
                                       <span className="font-sans text-[11.5px] text-zinc-400 dark:text-zinc-500">
-                                        {isp.isp}
+                                        {shortTargetName(t.name)}
                                       </span>
                                       <span
                                         className={
                                           isUnresp
                                             ? "text-rose-600 dark:text-rose-400 font-medium"
                                             : latWarn
-                                              ? severityTone(isp.latencySeverity).text
+                                              ? severityTone(t.severity).text
                                               : notConfigured
                                                 ? "text-zinc-400 dark:text-zinc-500"
                                                 : "text-zinc-900 dark:text-zinc-100"
@@ -1416,24 +1395,24 @@ export function HomePage() {
                                         ) : isUnresp ? (
                                           "无响应"
                                         ) : cfg.home.fields.latency ? (
-                                          fm.latency(isp.latencyMs).text
+                                          t.latencyMs === null ? "--" : fm.latency(t.latencyMs).text
                                         ) : (
-                                          fm.loss(isp.lossPct).text
+                                          fm.loss(t.lossPct).text
                                         )}
                                       </span>
                                       {cfg.home.fields.latency &&
                                         cfg.home.fields.packetLoss &&
                                         !notConfigured &&
                                         !isUnresp &&
-                                        (isp.lossPct ?? 0) >= 1 && (
+                                        (t.lossPct ?? 0) >= 1 && (
                                           <span
                                             className={`text-[11.5px] ${
-                                              (isp.lossPct ?? 0) >= 3
+                                              (t.lossPct ?? 0) >= 3
                                                 ? "text-rose-600 dark:text-rose-400"
                                                 : "text-amber-600 dark:text-amber-400"
                                             }`}
                                           >
-                                            {fm.loss(isp.lossPct).text}
+                                            {fm.loss(t.lossPct).text}
                                           </span>
                                         )}
                                     </span>

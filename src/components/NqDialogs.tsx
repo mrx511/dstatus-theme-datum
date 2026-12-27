@@ -1125,8 +1125,7 @@ export function NqNodeDrawer({
 
   const [tab, setTab] = useState<"network" | "ip">("network");
   const [expanded, setExpanded] = useState(false);
-  const [curveMode, setCurveMode] = useState<"isp" | "target">("isp");
-  const [solo, setSolo] = useState<{ kind: "isp"; name: string } | { kind: "target"; id: string } | null>(null);
+  const [solo, setSolo] = useState<{ kind: "target"; id: string } | null>(null);
   const [streamCat, setStreamCat] = useState<"popular" | "all" | "ai">("popular");
   const [streamFamily, setStreamFamily] = useState<string>("");
 
@@ -1216,47 +1215,25 @@ export function NqNodeDrawer({
     [series?.t, fm, range]
   );
 
-  // 根据「按运营商 / 按线路」与 Solo 聚焦筛选延迟曲线（尊重 maxCurves）
+  // 延迟曲线固定逐线路：全部目标各一条（尊重 maxCurves），Solo 时只看聚焦线路
   const activeLines = useMemo(() => {
     if (!series) return [];
     const cap =
       cfg.networkQuality.maxCurves && cfg.networkQuality.maxCurves > 0
         ? cfg.networkQuality.maxCurves
         : 12;
-
     if (solo?.kind === "target") {
       const line = series.lines.find((l) => l.targetId === solo.id);
       return line
         ? [{ id: line.targetId, label: targetById.get(line.targetId)?.name || line.targetId, line }]
         : [];
     }
-    if (solo?.kind === "isp") {
-      const ispLine = series.ispLines.find((l) => l.isp === solo.name);
-      const memberLines = series.lines.filter(
-        (l) => targetById.get(l.targetId)?.isp === solo.name
-      );
-      if (memberLines.length > 0) {
-        return memberLines.slice(0, cap).map((line) => ({
-          id: line.targetId,
-          label: targetById.get(line.targetId)?.name || line.targetId,
-          line
-        }));
-      }
-      return ispLine ? [{ id: ispLine.isp, label: ispLine.isp, line: ispLine }] : [];
-    }
-    if (curveMode === "isp" && series.ispLines.length > 0) {
-      return series.ispLines.slice(0, cap).map((line) => ({
-        id: line.isp,
-        label: line.isp,
-        line
-      }));
-    }
     return series.lines.slice(0, cap).map((line) => ({
       id: line.targetId,
       label: targetById.get(line.targetId)?.name || line.targetId,
       line
     }));
-  }, [series, solo, curveMode, cfg.networkQuality.maxCurves, targetById]);
+  }, [series, solo, cfg.networkQuality.maxCurves, targetById]);
 
   // 智能丢包与首包重传：低于 1% 的轻微背景毛刺收成一行平静确认（仍显示真实峰值），出现真实波动才展开自适应纵轴图
   const lossModel = useMemo(() => {
@@ -1505,7 +1482,7 @@ export function NqNodeDrawer({
                   : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200"
               }`}
             >
-              三网与线路走势
+              线路走势
             </button>
             <button
               type="button"
@@ -1527,65 +1504,7 @@ export function NqNodeDrawer({
         <div className="@container/drawer flex-1 overflow-y-auto p-5">
           {tab === "network" ? (
             <div className="space-y-4">
-              {/* 运营商成绩卡：自适应列数（3 运营商铺满 3 列无残缺），点击可 Solo 聚焦 */}
-              {node.summary.isps.length > 0 && (
-                <div
-                  className={`grid grid-cols-2 gap-2 ${
-                    node.summary.isps.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-4"
-                  }`}
-                >
-                  {node.summary.isps.map((item) => {
-                    const isSolo = solo?.kind === "isp" && solo.name === item.isp;
-                    const isUnresp = item.reading.state === "unresponsive";
-                    return (
-                      <button
-                        key={item.isp}
-                        type="button"
-                        onClick={() =>
-                          setSolo((cur) =>
-                            cur?.kind === "isp" && cur.name === item.isp
-                              ? null
-                              : { kind: "isp", name: item.isp }
-                          )
-                        }
-                        title="点击聚焦查看该运营商线路曲线"
-                        className={`rounded-xl border p-2.5 text-left text-xs transition-colors cursor-pointer ${
-                          isSolo
-                            ? "border-zinc-900 dark:border-zinc-100 bg-zinc-50 dark:bg-zinc-900"
-                            : "border-zinc-200/75 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between text-[12.5px] text-zinc-500 dark:text-zinc-400">
-                          <span>{item.isp}</span>
-                          <span
-                            aria-hidden={!isSolo}
-                            className={`text-[11.5px] text-zinc-900 dark:text-zinc-100 transition-opacity ${
-                              isSolo ? "opacity-100" : "opacity-0"
-                            }`}
-                          >
-                            聚焦中
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-baseline justify-between gap-1 font-mono">
-                          <span
-                            className={`font-semibold ${latencyTextClass(
-                              item.reading.latencySeverity,
-                              isUnresp
-                            )}`}
-                          >
-                            {isUnresp ? "无响应" : fm.latency(item.reading.latencyMs).text}
-                          </span>
-                          <span className={`text-[11.5px] ${lossTextClass(item.reading.lossPct)}`}>
-                            {fm.loss(item.reading.lossPct).text}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* 延迟曲线（支持 按运营商 / 按线路 切换与 Solo 聚焦） */}
+              {/* 延迟曲线（逐线路，支持 Solo 聚焦） */}
               <div className="rounded-xl border border-zinc-200/75 dark:border-zinc-800 p-3.5 space-y-2">
                 <div className="flex h-7 items-center justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
@@ -1598,46 +1517,17 @@ export function NqNodeDrawer({
                         onClick={() => setSolo(null)}
                         className="truncate rounded-full bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-[11.5px] font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
                       >
-                        聚焦：
-                        {solo.kind === "isp"
-                          ? solo.name
-                          : targetById.get(solo.id)?.name || solo.id}{" "}
+                        聚焦：{targetById.get(solo.id)?.name || solo.id}{" "}
                         ×
                       </button>
                     )}
                   </div>
-                  {!solo && (
-                    <div className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-0.5 text-[11.5px]">
-                      <button
-                        type="button"
-                        onClick={() => setCurveMode("isp")}
-                        className={`rounded px-2 py-0.5 font-medium cursor-pointer transition-colors ${
-                          curveMode === "isp"
-                            ? "bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs"
-                            : "text-zinc-500"
-                        }`}
-                      >
-                        按运营商
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setCurveMode("target")}
-                        className={`rounded px-2 py-0.5 font-medium cursor-pointer transition-colors ${
-                          curveMode === "target"
-                            ? "bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs"
-                            : "text-zinc-500"
-                        }`}
-                      >
-                        逐线路
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 {series ? (
                   <div className={`transition-opacity duration-150 ${isSeriesLoading ? "opacity-60" : "opacity-100"}`}>
                     <InteractiveChart
-                      key={`${node.sid}:${curveMode}:${solo ? (solo.kind === "isp" ? `isp:${solo.name}` : `t:${solo.id}`) : "all"}`}
+                      key={`${node.sid}:${solo ? `t:${solo.id}` : "all"}`}
                       labels={labels}
                       series={activeLines.map((item, idx) => ({
                         id: item.id,
@@ -1687,7 +1577,7 @@ export function NqNodeDrawer({
                       <span className="text-[12.5px] text-zinc-400">仅展示出现波动的线路</span>
                     </div>
                     <InteractiveChart
-                      key={`${node.sid}:${curveMode}:${solo ? (solo.kind === "isp" ? `isp:${solo.name}` : `t:${solo.id}`) : "all"}`}
+                      key={`${node.sid}:${solo ? `t:${solo.id}` : "all"}`}
                       labels={labels}
                       series={lossModel.series}
                       min={0}
